@@ -134,7 +134,7 @@ export function CategoriiSport({
 }
 
 /**
- * Antetul paginilor din panoul business: banda verde pe toată lățimea, curbată jos, ca banda din
+ * Antetul paginilor din panoul business: un card verde rotunjit, ca banda din
  * aplicație. Titlul cu accent în serif, un rând de context, butoanele paginii
  * în dreapta și, opțional, cifrele importante dedesubt.
  */
@@ -154,21 +154,8 @@ export function AntetPanou({
   children?: React.ReactNode;
 }) {
   return (
-    // Banda iese din coloana paginii până la marginile lui main (care e
-    // @container): marginile negative = jumătate din diferența de lățime,
-    // iar padding-ul la fel de mare ține textul aliniat cu restul paginii.
-    // Pe calculator, banda și meniul verde din stânga au același gradient,
-    // fixat pe ecran (md:bg-fixed), deci la îmbinare culorile coincid exact.
-    // Colțul din stânga nu se rotunjește, iar sub el o curbă interioară leagă
-    // banda de meniu.
-    <section className="relative -mt-5 mx-[calc((100%_-_100cqw)/2)] rounded-b-[32px] bg-[radial-gradient(120%_140%_at_0%_0%,#17543A_0%,#0B2A1C_50%,#07160F_100%)] px-[calc((100cqw_-_100%)/2)] pb-8 pt-[max(2rem,env(safe-area-inset-top))] text-[#F3EFE6] shadow-[0_24px_50px_-28px_rgba(7,22,15,0.7)] sm:-mt-8 sm:rounded-b-[44px] sm:pb-10 sm:pt-10 md:rounded-bl-none md:bg-[radial-gradient(140%_80%_at_0%_0%,#17543A_0%,#0B2A1C_45%,#07160F_100%)] md:bg-fixed">
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-        <div className="absolute -right-24 -top-24 h-[420px] w-[200px] rotate-[-24deg] bg-gradient-to-b from-[#F3EFE6]/[0.12] to-transparent blur-3xl" />
-      </div>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute left-0 top-full hidden h-9 w-9 bg-[radial-gradient(140%_80%_at_0%_0%,#17543A_0%,#0B2A1C_45%,#07160F_100%)] bg-fixed [mask-image:radial-gradient(circle_at_100%_100%,transparent_36px,black_36.5px)] md:block"
-      />
+    <section className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(120%_140%_at_0%_0%,#17543A_0%,#0B2A1C_50%,#07160F_100%)] p-6 text-[#F3EFE6] shadow-[0_24px_50px_-28px_rgba(7,22,15,0.7)] sm:p-8">
+      <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#7BD389]/10 blur-3xl" />
       <div className="relative flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div className="min-w-0 flex-1">
           <p className="text-[12.5px] font-medium text-[#F3EFE6]/60">{eticheta}</p>
