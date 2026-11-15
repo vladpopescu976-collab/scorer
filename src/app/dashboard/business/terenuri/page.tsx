@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { FieldSettingsClient } from "@/components/dashboard/field-settings-client";
@@ -10,7 +11,9 @@ export const maxDuration = 60;
 
 export default async function BusinessFieldsPage() {
   const session = await auth();
-  const ownerId = session!.user.id;
+  // Layout-ul redirecționează, dar pagina rulează în paralel cu el.
+  if (!session?.user) redirect("/autentificare?tip=business");
+  const ownerId = session.user.id;
 
   const [fields, blocari] = await Promise.all([
     prisma.field.findMany({

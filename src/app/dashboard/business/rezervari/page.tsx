@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { expiraRezervarile } from "@/lib/rezervari-expirate";
@@ -10,7 +11,9 @@ export const maxDuration = 60;
 
 export default async function BusinessBookingsPage() {
   const session = await auth();
-  const ownerId = session!.user.id;
+  // Layout-ul redirecționează, dar pagina rulează în paralel cu el.
+  if (!session?.user) redirect("/autentificare?tip=business");
+  const ownerId = session.user.id;
 
   // Cererile la care nu s-a raspuns pana la ora lor nu mai pot fi confirmate.
   await expiraRezervarile({ field: { ownerId } });
