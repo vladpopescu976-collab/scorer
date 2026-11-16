@@ -21,6 +21,9 @@ struct CalendarView: View {
     @State private var evenimentAles: Eveniment?
     @State private var celulaLibera: CelulaLibera?
     @State private var arataBlocare = false
+    /// Telefonul ținut orizontal: rămâne doar calendarul, pe tot ecranul.
+    @Environment(\.verticalSizeClass) private var clasaVerticala
+    private var peOrizontala: Bool { clasaVerticala == .compact }
 
     /// Săptămâna întreagă are șapte coloane de ~45pt pe un telefon, în care
     /// o rezervare de o oră încape doar ca o iconiță. Pe zi, același bloc are
@@ -74,24 +77,37 @@ struct CalendarView: View {
                     detaliu: "Adaugă un teren ca să vezi calendarul."
                 )
             } else {
-                VStack(spacing: 0) {
-                    antetVerde
-                    legenda
-                        .padding(.top, 12)
+                let calendar = VStack(spacing: 0) {
+                    // Pe orizontală dispar banda verde și legenda: tot ecranul e calendar.
+                    if !peOrizontala {
+                        antetVerde
+                        legenda
+                            .padding(.top, 12)
+                    }
                     if mod == .zi {
                         agendaZilei
                     } else {
                         antetZile
+                            .padding(.top, peOrizontala ? 6 : 0)
                         grila
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .butonPlutitor("Blochează ore", simbol: "lock.fill") { arataBlocare = true }
+
+                if peOrizontala {
+                    calendar
+                } else {
+                    calendar.butonPlutitor("Blochează ore", simbol: "lock.fill") { arataBlocare = true }
+                }
             }
         }
         .navigationTitle("Calendar")
         .navigationBarTitleDisplayMode(.inline)
         .faraTitluSus()
+        // Pe orizontală se ascund și bara de sus, și cea cu tab-uri.
+        .toolbar(peOrizontala ? .hidden : .automatic, for: .navigationBar)
+        .toolbar(peOrizontala ? .hidden : .visible, for: .tabBar)
+        .animation(.easeInOut(duration: 0.25), value: peOrizontala)
         .task {
             await incarca()
             #if DEBUG
