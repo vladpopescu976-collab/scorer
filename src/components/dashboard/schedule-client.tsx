@@ -37,7 +37,7 @@ import {
   felBlocare,
   felRezervare,
   FEL_INTERVAL,
-  HASURA_IN_ASTEPTARE,
+  STIL_DE_CONFIRMAT,
   STIL_INACTIV,
   type FelInterval,
 } from "@/lib/interval-calendar";
@@ -718,7 +718,12 @@ export function ScheduleClient({
                     <AnimatePresence>
                       {rezervariCol.map((b) => {
                           const activa = STATUS_ACTIV.includes(b.status);
-                          const stil = activa ? FEL_INTERVAL[felRezervare(!!b.impartire)] : STIL_INACTIV;
+                          // De confirmat: roșu, peste culoarea sursei. Restul: culoarea sursei.
+                          const stil = !activa
+                            ? STIL_INACTIV
+                            : b.status === "PENDING"
+                              ? STIL_DE_CONFIRMAT
+                              : FEL_INTERVAL[felRezervare(!!b.impartire)];
                           const start = hourOf(b.startTime);
                           const end = hourOf(b.endTime);
                           const top = (start - oraStart) * HOUR_HEIGHT;
@@ -736,10 +741,6 @@ export function ScheduleClient({
                                 top,
                                 height,
                                 ...pozitie(b.id),
-                                // Verdele rămâne al sursei; haşura spune că
-                                // proprietarul încă nu a răspuns.
-                                backgroundImage:
-                                  b.status === "PENDING" ? HASURA_IN_ASTEPTARE : undefined,
                               }}
                               title="Deschide rezervarea ca să-i schimbi ora"
                               className={`absolute z-10 flex flex-col items-start overflow-hidden rounded-xl border-l-[3px] px-2 py-1.5 text-left shadow-sm transition-shadow hover:z-20 hover:shadow-lg ${stil.fundal} ${stil.margine} ${stil.text}`}
@@ -810,7 +811,7 @@ export function ScheduleClient({
                 <>
                   <div className="flex flex-wrap items-center gap-2">
                     <EtichetaFel fel={felRezervare(!!selected.rezervare.impartire)} />
-                    <StatusBadge status={selected.rezervare.status} />
+                    <StatusBadge status={selected.rezervare.status} proprietar />
                   </div>
                   <h4 className="mt-2 font-heading text-[17px] font-semibold">{selected.rezervare.field.name}</h4>
                   <p className="mt-1 text-[13px] text-muted-foreground">
@@ -977,12 +978,9 @@ function Legenda() {
         );
       })}
       <span className="flex items-center gap-1.5">
-        <span
-          className="h-2.5 w-2.5 rounded-full border border-muted-foreground/40"
-          style={{ backgroundImage: HASURA_IN_ASTEPTARE }}
-        />
+        <span className={`h-2.5 w-2.5 rounded-full ${STIL_DE_CONFIRMAT.bulina}`} />
         <Clock3 className="h-3 w-3" />
-        În așteptarea răspunsului tău
+        De confirmat
       </span>
       <span className="flex items-center gap-1.5">
         <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />

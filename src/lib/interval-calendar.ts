@@ -46,6 +46,15 @@ export const FEL_INTERVAL: Record<FelInterval, StilInterval> = {
   },
 };
 
+/** Cererea la care proprietarul încă n-a răspuns: roșie, să sară în ochi. */
+export const STIL_DE_CONFIRMAT: StilInterval = {
+  eticheta: "De confirmat",
+  fundal: "bg-rose-50 dark:bg-rose-500/10",
+  margine: "border-rose-500",
+  text: "text-rose-700 dark:text-rose-400",
+  bulina: "bg-rose-500",
+};
+
 /** Cum arată o rezervare care nu mai e activă: anulată, respinsă, expirată. */
 export const STIL_INACTIV: StilInterval = {
   eticheta: "Anulată sau respinsă",

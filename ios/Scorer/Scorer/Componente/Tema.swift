@@ -32,6 +32,8 @@ enum Tema {
     /// Split the bill: galben. Pe el, textul e închis, nu alb, ca să se citească.
     static let intervalImpartire = Color(red: 0.98, green: 0.76, blue: 0.16)
     static let textImpartire = Color(red: 0.42, green: 0.29, blue: 0.0)
+    /// Cererile la care proprietarul încă n-a răspuns: roșu, să sară în ochi.
+    static let intervalDeConfirmat = Color(red: 0.88, green: 0.24, blue: 0.24)
 
     static let gradientAccent = LinearGradient(
         colors: [accent, accentDeschis],

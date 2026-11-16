@@ -314,7 +314,7 @@ export function BookingsTable({ bookings, fields }: { bookings: Row[]; fields: {
                     ))}
                   </td>
                   <td className="px-5 py-3.5">
-                    <StatusBadge status={b.status} />
+                    <StatusBadge status={b.status} proprietar />
                   </td>
                   <td className="px-5 py-3.5">
                     <div className="flex flex-wrap items-center justify-end gap-1.5">

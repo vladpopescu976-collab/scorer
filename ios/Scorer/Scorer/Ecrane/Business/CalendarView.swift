@@ -336,6 +336,7 @@ struct CalendarView: View {
             semn(Tema.intervalTelefon, "phone.fill", "Telefon")
             semn(Tema.intervalPrivat, "lock.fill", "Privat")
             semn(Tema.intervalImpartire, "person.3.fill", "Split")
+            semn(Tema.intervalDeConfirmat, "clock", "De confirmat")
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
@@ -767,7 +768,9 @@ struct CalendarView: View {
         }
 
         var culoare: Color {
-            switch fel {
+            // De confirmat: roșu, oricare ar fi sursa.
+            if inAsteptare { return Tema.intervalDeConfirmat }
+            return switch fel {
             case .site: Tema.intervalSite
             case .telefon: Tema.intervalTelefon
             case .privat: Tema.intervalPrivat
@@ -776,9 +779,9 @@ struct CalendarView: View {
         }
 
         /// Textul scris peste blocul colorat: alb, în afară de galben.
-        var textPeBloc: Color { fel == .impartire ? Tema.textImpartire : .white }
+        var textPeBloc: Color { fel == .impartire && !inAsteptare ? Tema.textImpartire : .white }
         /// Culoarea textului colorat pe fond deschis (galbenul ar fi prea palid).
-        var culoareText: Color { fel == .impartire ? Color(red: 0.72, green: 0.50, blue: 0.0) : culoare }
+        var culoareText: Color { fel == .impartire && !inAsteptare ? Color(red: 0.72, green: 0.50, blue: 0.0) : culoare }
 
         var simbol: String {
             if inAsteptare { return "clock" }
@@ -792,10 +795,10 @@ struct CalendarView: View {
 
         var etichetaFel: String {
             switch fel {
-            case .site: inAsteptare ? "Rezervare pe site · în așteptare" : "Rezervare pe site"
+            case .site: inAsteptare ? "Rezervare pe site · de confirmat" : "Rezervare pe site"
             case .telefon: "Comandă telefonică"
             case .privat: serieId != nil ? "Oră blocată pe mai multe zile" : "Eveniment privat"
-            case .impartire: inAsteptare ? "Split the bill · în așteptare" : "Split the bill"
+            case .impartire: inAsteptare ? "Split the bill · de confirmat" : "Split the bill"
             }
         }
 
@@ -806,7 +809,7 @@ struct CalendarView: View {
         /// Rezervarea fără răspuns păstrează culoarea sursei, dar se desenează
         /// mai stinsă și cu contur întrerupt: se vede și de unde vine, și că
         /// mai așteaptă ceva de la proprietar.
-        var opacitateFundal: Double { inAsteptare ? 0.5 : 1 }
+        var opacitateFundal: Double { 1 }
 
         var titluScurt: String {
             titlu.split(separator: " ").first.map(String.init) ?? titlu

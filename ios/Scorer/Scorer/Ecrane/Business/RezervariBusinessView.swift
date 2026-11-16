@@ -194,7 +194,12 @@ struct CardRezervareBusiness: View {
                     Text(rezervare.teren.nume).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Pastila(text: rezervare.status.eticheta, culoare: rezervare.status.culoare, simbol: rezervare.status.simbol)
+                // Pentru proprietar, cererea fără răspuns e „De confirmat”, cu roșu.
+                if rezervare.status == .inAsteptare {
+                    Pastila(text: "De confirmat", culoare: Tema.intervalDeConfirmat, simbol: rezervare.status.simbol)
+                } else {
+                    Pastila(text: rezervare.status.eticheta, culoare: rezervare.status.culoare, simbol: rezervare.status.simbol)
+                }
             }
 
             Text("\(rezervare.inceput.ziScurta) · \(rezervare.inceput.oraScurta)–\(rezervare.sfarsit.oraScurta)")

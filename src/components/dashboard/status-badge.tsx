@@ -18,8 +18,18 @@ const DOT_CLASSES: Record<string, string> = {
   muted: "bg-muted-foreground",
 };
 
-export function StatusBadge({ status, className }: { status: BookingStatus; className?: string }) {
-  const tone = bookingStatusTone[status];
+export function StatusBadge({
+  status,
+  className,
+  proprietar = false,
+}: {
+  status: BookingStatus;
+  className?: string;
+  /** În panoul proprietarului, cererea fără răspuns e „De confirmat”, cu roșu. */
+  proprietar?: boolean;
+}) {
+  const deConfirmat = proprietar && status === "PENDING";
+  const tone = deConfirmat ? "critical" : bookingStatusTone[status];
   return (
     <span
       className={cn(
@@ -29,7 +39,7 @@ export function StatusBadge({ status, className }: { status: BookingStatus; clas
       )}
     >
       <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", DOT_CLASSES[tone])} />
-      {bookingStatusLabel[status]}
+      {deConfirmat ? "De confirmat" : bookingStatusLabel[status]}
     </span>
   );
 }
