@@ -132,8 +132,8 @@ struct CalendarView: View {
     private var antetVerde: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(terenAles.map { "Calendar · \($0.nume)" } ?? "Calendar")
-                    .font(.footnote.weight(.medium))
+                Text("Calendar")
+                    .font(.caption.weight(.medium))
                     .opacity(0.6)
                     .lineLimit(1)
                 titluZi
@@ -156,13 +156,13 @@ struct CalendarView: View {
         if mod == .zi {
             let azi = Calendar.current.isDateInToday(ziAleasa)
             let zi = azi ? "Azi" : ziAleasa.formatted(.dateTime.weekday(.wide).locale(.aplicatie)).capitalized
-            return Text("\(zi), \(ziAleasa.numarZi)").font(.system(size: 30, weight: .semibold))
+            return Text("\(zi), \(ziAleasa.numarZi)").font(.system(size: 26, weight: .semibold))
                 + Text(" " + ziAleasa.formatted(.dateTime.month(.wide).locale(.aplicatie)))
-                    .font(.system(size: 28, weight: .regular, design: .serif).italic())
+                    .font(.system(size: 24, weight: .regular, design: .serif).italic())
                     .foregroundStyle(Tema.creta.opacity(0.6))
         }
-        return Text("Săptămâna").font(.system(size: 30, weight: .semibold))
-            + Text(" " + intervalSaptamana).font(.system(size: 24, weight: .regular, design: .serif).italic())
+        return Text("Săptămâna").font(.system(size: 26, weight: .semibold))
+            + Text(" " + intervalSaptamana).font(.system(size: 21, weight: .regular, design: .serif).italic())
                 .foregroundStyle(Tema.creta.opacity(0.6))
     }
 
@@ -177,42 +177,60 @@ struct CalendarView: View {
         return terenuri.filter { $0.sport == sportAles }
     }
 
-    /// Doua randuri, nu unul singur cu toate terenurile: cu douazeci de terenuri
-    /// lista devenea o banda lunga prin care trebuia cautat numele potrivit.
-    /// Intai sportul, apoi doar terenurile lui.
+    /// Sportul și terenul, ca două meniuri simple unul lângă altul. Înainte
+    /// erau două benzi lungi de butoane prin care trebuia căutat numele potrivit.
     private var selectorTeren: some View {
-        VStack(spacing: 8) {
+        HStack(spacing: 10) {
             if sporturiProprii.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        PastilaFiltru(text: "Toate sporturile", activ: sportAles == nil, peVerde: true) {
-                            alegeSport(nil)
-                        }
-                        ForEach(sporturiProprii, id: \.self) { sport in
-                            PastilaFiltru(
-                                text: "\(sport.eticheta) (\(terenuri.filter { $0.sport == sport }.count))",
-                                activ: sportAles == sport,
-                                peVerde: true
-                            ) { alegeSport(sport) }
+                Menu {
+                    Button { alegeSport(nil) } label: {
+                        if sportAles == nil { Label("Toate sporturile", systemImage: "checkmark") } else { Text("Toate sporturile") }
+                    }
+                    ForEach(sporturiProprii, id: \.self) { sport in
+                        let text = "\(sport.eticheta) (\(terenuri.filter { $0.sport == sport }.count))"
+                        Button { alegeSport(sport) } label: {
+                            if sportAles == sport { Label(text, systemImage: "checkmark") } else { Text(text) }
                         }
                     }
-                    .padding(.horizontal, 14)
+                } label: {
+                    capsulaMeniu(simbol: sportAles?.simbol ?? "square.grid.2x2", text: sportAles?.eticheta ?? "Toate", intinde: false)
                 }
             }
 
             if terenuriFiltrate.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(terenuriFiltrate) { teren in
-                            PastilaFiltru(text: teren.nume, activ: terenAles?.id == teren.id, peVerde: true) {
-                                withAnimation(.snappy) { terenAles = teren }
-                            }
+                Menu {
+                    ForEach(terenuriFiltrate) { teren in
+                        Button {
+                            withAnimation(.snappy) { terenAles = teren }
+                        } label: {
+                            if terenAles?.id == teren.id { Label(teren.nume, systemImage: "checkmark") } else { Text(teren.nume) }
                         }
                     }
-                    .padding(.horizontal, 14)
+                } label: {
+                    capsulaMeniu(simbol: "sportscourt", text: terenAles?.nume ?? "Alege terenul", intinde: true)
                 }
             }
         }
+        .padding(.horizontal, 14)
+    }
+
+    /// Un buton-meniu pe verde: iconița, alegerea de acum și săgeata în jos.
+    /// Sportul ia cât îi trebuie; terenul, restul rândului, ca numele să încapă.
+    private func capsulaMeniu(simbol: String, text: String, intinde: Bool) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: simbol).font(.caption.weight(.semibold)).opacity(0.8)
+            Text(text).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
+            if intinde { Spacer(minLength: 2) }
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
+        }
+        .foregroundStyle(Tema.creta)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .frame(maxWidth: intinde ? .infinity : nil)
+        .fixedSize(horizontal: !intinde, vertical: false)
+        .background(.white.opacity(0.09), in: .capsule)
+        .overlay { Capsule().strokeBorder(.white.opacity(0.14)) }
+        .contentShape(.capsule)
     }
 
     /// La schimbarea sportului, terenul ales trebuie sa fie unul din sportul
