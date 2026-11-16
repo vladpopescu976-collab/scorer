@@ -10,6 +10,10 @@ struct CalendarView: View {
     @State private var seIncarca = true
 
     @State private var terenAles: Teren?
+    /// „Toate terenurile”: rezervările tuturor terenelor (din sportul ales)
+    /// în același calendar, fiecare cu numele terenului pe ea.
+    @State private var vedeToate = false
+    @State private var primaIncarcare = true
     @State private var sportAles: Sport?
     @State private var mod = Mod.zi
     @State private var ziAleasa = Calendar.current.startOfDay(for: Date())
@@ -34,9 +38,27 @@ struct CalendarView: View {
         (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: inceputSaptamana) }
     }
 
+    /// Terenele ale căror rezervări se văd acum.
+    private var terenuriAfisate: [Teren] {
+        if vedeToate { return terenuriFiltrate }
+        return terenAles.map { [$0] } ?? []
+    }
+
+    /// Orele grilei: de la cea mai devreme deschidere la cea mai târzie închidere.
     private var ore: [Int] {
-        guard let teren = terenAles else { return Array(8..<22) }
-        return Array(teren.oraDeschidere..<teren.oraInchidere)
+        guard let deschidere = terenuriAfisate.map(\.oraDeschidere).min(),
+              let inchidere = terenuriAfisate.map(\.oraInchidere).max(),
+              inchidere > deschidere
+        else { return Array(8..<22) }
+        return Array(deschidere..<inchidere)
+    }
+
+    /// Primul teren afișat care e deschis și liber la ora asta, pentru „ocupă ora”.
+    private func terenLiber(_ zi: Date, _ ora: Int) -> Teren? {
+        terenuriAfisate.first { teren in
+            ora >= teren.oraDeschidere && ora < teren.oraInchidere
+                && !evenimente(zi).contains { $0.terenId == teren.id && ora >= $0.oraStart && ora < $0.oraStart + $0.durataOre }
+        }
     }
 
     var body: some View {
@@ -94,7 +116,7 @@ struct CalendarView: View {
             NavigationStack {
                 DetaliuEveniment(
                     eveniment: eveniment,
-                    teren: terenAles,
+                    teren: terenuri.first { $0.id == eveniment.terenId } ?? terenAles,
                     reincarca: { Task { await incarca() } }
                 )
             }
@@ -114,10 +136,10 @@ struct CalendarView: View {
         .sheet(item: $celulaLibera) { celula in
             NavigationStack {
                 IntervalNou(
-                    teren: terenAles,
+                    teren: terenuri.first { $0.id == celula.terenId } ?? terenAles,
                     zi: celula.zi,
                     ora: celula.ora,
-                    maximOre: maximOreLibere(celula.zi, de: celula.ora),
+                    maximOre: maximOreLibere(celula.zi, de: celula.ora, teren: celula.terenId),
                     reincarca: { Task { await incarca() } }
                 )
             }
@@ -199,15 +221,28 @@ struct CalendarView: View {
 
             if terenuriFiltrate.count > 1 {
                 Menu {
+                    Button {
+                        withAnimation(.snappy) { vedeToate = true }
+                    } label: {
+                        if vedeToate { Label("Toate terenurile", systemImage: "checkmark") } else { Text("Toate terenurile") }
+                    }
+                    Divider()
                     ForEach(terenuriFiltrate) { teren in
                         Button {
-                            withAnimation(.snappy) { terenAles = teren }
+                            withAnimation(.snappy) {
+                                terenAles = teren
+                                vedeToate = false
+                            }
                         } label: {
-                            if terenAles?.id == teren.id { Label(teren.nume, systemImage: "checkmark") } else { Text(teren.nume) }
+                            if !vedeToate && terenAles?.id == teren.id { Label(teren.nume, systemImage: "checkmark") } else { Text(teren.nume) }
                         }
                     }
                 } label: {
-                    capsulaMeniu(simbol: "sportscourt", text: terenAles?.nume ?? "Alege terenul", intinde: true)
+                    capsulaMeniu(
+                        simbol: "sportscourt",
+                        text: vedeToate ? "Toate terenurile" : (terenAles?.nume ?? "Alege terenul"),
+                        intinde: true
+                    )
                 }
             }
         }
@@ -372,7 +407,7 @@ struct CalendarView: View {
         VStack(spacing: 0) {
             ForEach(ore, id: \.self) { ora in
                 Button {
-                    celulaLibera = CelulaLibera(zi: zi, ora: ora)
+                    deschideCelula(zi, ora)
                 } label: {
                     Rectangle()
                         .fill(Tema.fisa)
@@ -399,10 +434,15 @@ struct CalendarView: View {
     /// două rezervări de lungimi diferite, cea mai scurtă era coborâtă cu
     /// jumătate din diferența de înălțime și apărea peste alte ore.
     private func blocuri(_ zi: Date) -> some View {
-        ZStack(alignment: .top) {
-            ForEach(evenimenteVizibile(zi), id: \.eveniment.id) { eveniment, start, durata in
+        let lista = evenimenteVizibile(zi)
+        let asezare = benzi(lista)
+        return GeometryReader { geo in
+        ZStack(alignment: .topLeading) {
+            ForEach(lista, id: \.eveniment.id) { eveniment, start, durata in
                 let sus = CGFloat(start - (ore.first ?? 0)) * inaltimeOra
                 let inaltime = max(CGFloat(durata) * inaltimeOra - 4, 22)
+                let poz = asezare[eveniment.id] ?? (banda: 0, din: 1)
+                let felie = geo.size.width / CGFloat(poz.din)
 
                 Button {
                     evenimentAles = eveniment
@@ -456,8 +496,10 @@ struct CalendarView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .offset(y: sus)
+                .frame(width: max(felie - (poz.din > 1 ? 2 : 0), 8))
+                .offset(x: CGFloat(poz.banda) * felie, y: sus)
             }
+        }
         }
         // Grupul trebuie să ocupe toată înălțimea coloanei, altfel se
         // dimensionează după blocuri și se recentrează.
@@ -583,7 +625,7 @@ struct CalendarView: View {
         VStack(spacing: 0) {
             ForEach(ore, id: \.self) { ora in
                 Button {
-                    celulaLibera = CelulaLibera(zi: ziAleasa, ora: ora)
+                    deschideCelula(ziAleasa, ora)
                 } label: {
                     HStack(spacing: 10) {
                         Text(String(format: "%02d:00", ora))
@@ -615,28 +657,59 @@ struct CalendarView: View {
     /// Blocurile ocupate, desenate peste rânduri: unul singur, înalt cât
     /// durata lui, cu ora de început și cea de final scrise pe el.
     private var blocuriZi: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(evenimenteVizibile(ziAleasa), id: \.eveniment.id) { eveniment, start, durata in
-                let sus = CGFloat(start - (ore.first ?? 0)) * inaltimeOraZi
-                let inaltime = CGFloat(durata) * inaltimeOraZi - 6
+        let lista = evenimenteVizibile(ziAleasa)
+        let asezare = benzi(lista)
+        return GeometryReader { geo in
+            // Lăsăm loc pentru coloana cu ore, ca blocul să înceapă exact în
+            // dreptul orei lui. Cele suprapuse (alt teren, aceeași oră) împart lățimea.
+            let latime = max(geo.size.width - 54, 1)
+            ZStack(alignment: .topLeading) {
+                ForEach(lista, id: \.eveniment.id) { eveniment, start, durata in
+                    let sus = CGFloat(start - (ore.first ?? 0)) * inaltimeOraZi
+                    let inaltime = CGFloat(durata) * inaltimeOraZi - 6
+                    let poz = asezare[eveniment.id] ?? (banda: 0, din: 1)
+                    let felie = latime / CGFloat(poz.din)
 
-                Button {
-                    evenimentAles = eveniment
-                } label: {
-                    HStack(spacing: 0) {
-                        // Lăsăm loc pentru coloana cu ore, ca blocul să înceapă
-                        // exact în dreptul orei lui.
-                        Color.clear.frame(width: 54, height: 1)
+                    Button {
+                        evenimentAles = eveniment
+                    } label: {
                         BlocZi(eveniment: eveniment, inaltime: inaltime)
+                            .frame(width: max(felie - (poz.din > 1 ? 4 : 0), 10), height: inaltime)
                     }
-                    .frame(height: inaltime)
+                    .buttonStyle(.plain)
+                    .offset(x: 54 + CGFloat(poz.banda) * felie, y: sus)
                 }
-                .buttonStyle(.plain)
-                .offset(y: sus)
             }
         }
         // Fără înălțimea întreagă, grupul se strânge pe blocuri și le mută.
         .frame(height: CGFloat(ore.count) * inaltimeOraZi, alignment: .top)
+    }
+
+    /// Banda fiecărui interval și câte benzi are grupul lui: intervalele care se
+    /// suprapun (pe terenuri diferite) stau unul lângă altul, nu unul peste altul.
+    private func benzi(_ lista: [(eveniment: Eveniment, start: Int, durata: Int)]) -> [String: (banda: Int, din: Int)] {
+        var rezultat: [String: (banda: Int, din: Int)] = [:]
+        let sortate = lista.sorted { $0.start < $1.start || ($0.start == $1.start && $0.durata > $1.durata) }
+        var grup: [(id: String, sfarsit: Int, banda: Int)] = []
+        var sfarsitGrup = Int.min
+        func inchideGrup() {
+            let din = (grup.map(\.banda).max() ?? 0) + 1
+            for g in grup { rezultat[g.id] = (g.banda, din) }
+            grup = []
+        }
+        for e in sortate {
+            if e.start >= sfarsitGrup {
+                inchideGrup()
+                sfarsitGrup = Int.min
+            }
+            let ocupate = Set(grup.filter { $0.sfarsit > e.start }.map(\.banda))
+            var banda = 0
+            while ocupate.contains(banda) { banda += 1 }
+            grup.append((e.eveniment.id, e.start + e.durata, banda))
+            sfarsitGrup = max(sfarsitGrup, e.start + e.durata)
+        }
+        inchideGrup()
+        return rezultat
     }
 
     @ViewBuilder
@@ -675,6 +748,9 @@ struct CalendarView: View {
         let zi: Date
         /// Prezent când intervalul face parte dintr-o serie săptămânală.
         var serieId: String?
+        var terenId: String?
+        /// Numele terenului, scris pe bloc când se văd toate terenurile.
+        var teren: String?
 
         /// De unde vine ora ocupată. Culoarea blocului spune exact asta:
         /// proprietarul vrea întâi să știe pe cine are în față.
@@ -753,7 +829,12 @@ struct CalendarView: View {
     }
 
     private func evenimente(_ zi: Date) -> [Eveniment] {
-        guard let teren = terenAles else { return [] }
+        let afisate = terenuriAfisate
+        guard !afisate.isEmpty else { return [] }
+        let iduri = Set(afisate.map(\.id))
+        let nume = Dictionary(uniqueKeysWithValues: afisate.map { ($0.id, $0.nume) })
+        // Numele terenului apare pe bloc doar când se văd mai multe.
+        let cuNume = afisate.count > 1
         let calendar = Calendar.current
         var rezultat: [Eveniment] = []
 
@@ -764,7 +845,7 @@ struct CalendarView: View {
             return (start, ore)
         }
 
-        for rezervare in rezervari where rezervare.teren.id == teren.id {
+        for rezervare in rezervari where iduri.contains(rezervare.teren.id) {
             guard rezervare.status == .confirmata || rezervare.status == .inAsteptare,
                   let (start, durata) = ceasuri(rezervare.inceput, rezervare.sfarsit)
             else { continue }
@@ -777,12 +858,14 @@ struct CalendarView: View {
                     durataOre: durata,
                     fel: .site,
                     inAsteptare: rezervare.status == .inAsteptare,
-                    zi: zi
+                    zi: zi,
+                    terenId: rezervare.teren.id,
+                    teren: cuNume ? nume[rezervare.teren.id] : nil
                 )
             )
         }
 
-        for blocare in blocari where blocare.terenId == teren.id {
+        for blocare in blocari where iduri.contains(blocare.terenId) {
             guard let (start, durata) = ceasuri(blocare.inceput, blocare.sfarsit) else { continue }
             // Cu nume de client, ora a fost luată la telefon; fără, e
             // evenimentul propriu al proprietarului.
@@ -796,7 +879,9 @@ struct CalendarView: View {
                     durataOre: durata,
                     fel: areClient ? .telefon : .privat,
                     zi: zi,
-                    serieId: blocare.serieId
+                    serieId: blocare.serieId,
+                    terenId: blocare.terenId,
+                    teren: cuNume ? nume[blocare.terenId] : nil
                 )
             )
         }
@@ -807,12 +892,28 @@ struct CalendarView: View {
     struct CelulaLibera: Identifiable {
         let zi: Date
         let ora: Int
+        /// Terenul pe care se ocupă ora (cu „Toate terenurile”, primul liber).
+        var terenId: String?
         var id: String { "\(zi.timeIntervalSince1970)-\(ora)" }
     }
 
+    /// Ora liberă apăsată: o ocupă pe primul teren afișat liber atunci. Dacă
+    /// toate sunt ocupate sau închise, deschide blocarea, unde se alege terenul.
+    private func deschideCelula(_ zi: Date, _ ora: Int) {
+        if let teren = terenLiber(zi, ora) {
+            celulaLibera = CelulaLibera(zi: zi, ora: ora, terenId: teren.id)
+        } else {
+            arataBlocare = true
+        }
+    }
+
     /// Câte ore la rând sunt libere de la ora aleasă — limita pentru durată.
-    private func maximOreLibere(_ zi: Date, de la: Int) -> Int {
-        let ocupate = Set(evenimenteVizibile(zi).flatMap { $0.start..<($0.start + $0.durata) })
+    private func maximOreLibere(_ zi: Date, de la: Int, teren terenId: String? = nil) -> Int {
+        let ocupate = Set(
+            evenimenteVizibile(zi)
+                .filter { terenId == nil || $0.eveniment.terenId == terenId }
+                .flatMap { $0.start..<($0.start + $0.durata) }
+        )
         var total = 0
         var ora = la
         while ora < (ore.last.map { $0 + 1 } ?? la), !ocupate.contains(ora) {
@@ -871,6 +972,11 @@ struct CalendarView: View {
             terenAles = actualizat
         } else {
             terenAles = terenuri.first
+        }
+        // Prima dată, cu mai multe terenuri, se văd toate rezervările contului.
+        if primaIncarcare {
+            vedeToate = terenuri.count > 1
+            primaIncarcare = false
         }
         seIncarca = false
     }
@@ -1290,9 +1396,9 @@ private struct BlocZi: View {
                         .foregroundStyle(eveniment.culoare)
                 }
 
-                Text(eveniment.titlu)
+                (Text(eveniment.titlu).foregroundStyle(.primary)
+                 + Text(eveniment.teren.map { " · \($0)" } ?? "").foregroundStyle(.secondary))
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 // Sub 90pt (o oră) rândurile de mai jos nu mai încap fără să
