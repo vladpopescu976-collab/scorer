@@ -25,7 +25,11 @@ export default async function BusinessSchedulePage() {
     }),
     prisma.booking.findMany({
       where: { field: { ownerId } },
-      include: { customer: { select: { name: true } }, field: { select: { id: true, name: true } } },
+      include: {
+        customer: { select: { name: true } },
+        field: { select: { id: true, name: true } },
+        impartire: { select: { numarParti: true, stare: true, termen: true, parti: { select: { suma: true } } } },
+      },
     }),
     prisma.blockedSlot.findMany({
       where: { field: { ownerId } },
@@ -39,7 +43,20 @@ export default async function BusinessSchedulePage() {
   return (
     <ScheduleClient
       fields={fields}
-      bookings={bookings.map((b) => ({ ...b, totalPrice: Number(b.totalPrice) }))}
+      bookings={bookings.map((b) => ({
+        ...b,
+        totalPrice: Number(b.totalPrice),
+        // Split the bill: cât s-a strâns din notă (Decimal-urile nu trec spre client).
+        impartire: b.impartire
+          ? {
+              numarParti: b.impartire.numarParti,
+              platite: b.impartire.parti.length,
+              strans: b.impartire.parti.reduce((t, p) => t + Number(p.suma), 0),
+              stare: b.impartire.stare,
+              termen: b.impartire.termen,
+            }
+          : null,
+      }))}
       blockedSlots={blockedSlots}
     />
   );

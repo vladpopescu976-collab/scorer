@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ProgresImpartire, type ImpartireProprietar } from "@/components/dashboard/progres-impartire";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { clientulRezervarii } from "@/lib/client-rezervare";
 import {
@@ -34,6 +35,7 @@ type Row = {
   extras: { id: string; name: string; units: number; pricing: string; total: number }[];
   field: { id: string; name: string };
   createdAt: Date;
+  impartire: ImpartireProprietar | null;
 };
 
 type Ordine = "noi" | "data" | "deConfirmat" | "pret";
@@ -303,6 +305,7 @@ export function BookingsTable({ bookings, fields }: { bookings: Row[]; fields: {
                   </td>
                   <td className="px-5 py-3.5">
                     <p className="font-mono tabular-nums">{b.totalPrice.toFixed(0)} RON</p>
+                    {b.impartire && <ProgresImpartire impartire={b.impartire} total={b.totalPrice} className="mt-2 w-56" />}
                     {b.extras.map((optiune) => (
                       <p key={optiune.id} className="text-[11px] text-muted-foreground">
                         + {optiune.name}

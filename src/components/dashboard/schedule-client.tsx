@@ -18,9 +18,11 @@ import {
   Phone,
   Plus,
   Trash2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ProgresImpartire, type ImpartireProprietar } from "@/components/dashboard/progres-impartire";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { RescheduleDialog } from "@/components/dashboard/reschedule-dialog";
 import { EditSlotDialog } from "@/components/dashboard/edit-slot-dialog";
@@ -70,6 +72,7 @@ type Booking = {
   guestName: string | null;
   guestPhone: string | null;
   field: { id: string; name: string };
+  impartire?: ImpartireProprietar | null;
 };
 
 function hourOf(d: Date) {
@@ -751,8 +754,14 @@ export function ScheduleClient({
                                 <span className="truncate text-[10px] font-medium leading-tight opacity-75">{b.field.name}</span>
                               )}
                               {height >= 48 && (
-                                <span className="truncate text-[10.5px] font-semibold leading-tight opacity-80 tabular-nums">
+                                <span className="flex items-center gap-1.5 truncate text-[10.5px] font-semibold leading-tight opacity-80 tabular-nums">
                                   {b.totalPrice.toFixed(0)} RON
+                                  {b.impartire && (
+                                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 text-amber-800">
+                                      <Users className="h-2.5 w-2.5" />
+                                      {b.impartire.platite}/{b.impartire.numarParti}
+                                    </span>
+                                  )}
                                 </span>
                               )}
                               <span className="mt-auto truncate font-mono text-[10.5px] leading-tight opacity-80 tabular-nums">
@@ -809,6 +818,9 @@ export function ScheduleClient({
                   <p className="mt-1 font-mono text-[13px] tabular-nums">
                     {selected.rezervare.totalPrice.toFixed(0)} RON
                   </p>
+                  {selected.rezervare.impartire && (
+                    <ProgresImpartire impartire={selected.rezervare.impartire} total={selected.rezervare.totalPrice} className="mt-3" />
+                  )}
                   <div className="mt-5 flex gap-2">
                     <button
                       type="button"

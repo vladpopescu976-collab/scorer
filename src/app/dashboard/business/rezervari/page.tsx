@@ -25,6 +25,7 @@ export default async function BusinessBookingsPage() {
         customer: { select: { name: true, phone: true } },
         field: { select: { id: true, name: true } },
         extras: true,
+        impartire: { select: { numarParti: true, stare: true, termen: true, parti: { select: { suma: true } } } },
       },
       // Cea mai nouă cerere sus: o rezervare făcută acum apare prima.
       orderBy: { createdAt: "desc" },
@@ -37,6 +38,16 @@ export default async function BusinessBookingsPage() {
       bookings={bookings.map((b) => ({
         ...b,
         totalPrice: Number(b.totalPrice),
+        // Split the bill: cât s-a strâns din notă (Decimal-urile nu trec spre client).
+        impartire: b.impartire
+          ? {
+              numarParti: b.impartire.numarParti,
+              platite: b.impartire.parti.length,
+              strans: b.impartire.parti.reduce((t, p) => t + Number(p.suma), 0),
+              stare: b.impartire.stare,
+              termen: b.impartire.termen,
+            }
+          : null,
         // Decimal-urile Prisma nu trec ca atare spre componenta client.
         extras: b.extras.map((e) => ({
           id: e.id,
