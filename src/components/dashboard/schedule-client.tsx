@@ -35,6 +35,7 @@ import { sportMeta } from "@/lib/sports";
 import { clientulRezervarii } from "@/lib/client-rezervare";
 import {
   felBlocare,
+  felRezervare,
   FEL_INTERVAL,
   HASURA_IN_ASTEPTARE,
   STIL_INACTIV,
@@ -60,6 +61,7 @@ const ICOANA_FEL: Record<FelInterval, typeof Globe> = {
   site: Globe,
   telefon: Phone,
   privat: Lock,
+  impartire: Users,
 };
 
 type Booking = {
@@ -671,7 +673,7 @@ export function ScheduleClient({
                     )}
 
                     {blocariCol.map((s) => {
-                        const fel = felBlocare(s.clientName);
+                        const fel = felBlocare(s.clientName, s.serieId);
                         const stil = FEL_INTERVAL[fel];
                         const Icoana = ICOANA_FEL[fel];
                         const start = hourOf(s.startTime);
@@ -716,7 +718,7 @@ export function ScheduleClient({
                     <AnimatePresence>
                       {rezervariCol.map((b) => {
                           const activa = STATUS_ACTIV.includes(b.status);
-                          const stil = activa ? FEL_INTERVAL.site : STIL_INACTIV;
+                          const stil = activa ? FEL_INTERVAL[felRezervare(!!b.impartire)] : STIL_INACTIV;
                           const start = hourOf(b.startTime);
                           const end = hourOf(b.endTime);
                           const top = (start - oraStart) * HOUR_HEIGHT;
@@ -745,6 +747,8 @@ export function ScheduleClient({
                               <span className="flex w-full items-center gap-1 truncate text-[11.5px] font-semibold leading-tight">
                                 {b.status === "PENDING" ? (
                                   <Clock3 className="h-3 w-3 shrink-0" />
+                                ) : b.impartire ? (
+                                  <Users className="h-3 w-3 shrink-0" />
                                 ) : (
                                   <Globe className="h-3 w-3 shrink-0" />
                                 )}
@@ -805,7 +809,7 @@ export function ScheduleClient({
               {selected.tip === "rezervare" ? (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <EtichetaFel fel="site" />
+                    <EtichetaFel fel={felRezervare(!!selected.rezervare.impartire)} />
                     <StatusBadge status={selected.rezervare.status} />
                   </div>
                   <h4 className="mt-2 font-heading text-[17px] font-semibold">{selected.rezervare.field.name}</h4>
@@ -844,7 +848,7 @@ export function ScheduleClient({
                 </>
               ) : (
                 <>
-                  <EtichetaFel fel={felBlocare(selected.blocare.clientName)} />
+                  <EtichetaFel fel={felBlocare(selected.blocare.clientName, selected.blocare.serieId)} />
                   <h4 className="mt-2 font-heading text-[17px] font-semibold">
                     {selected.blocare.clientName || selected.blocare.reason || "Eveniment privat"}
                   </h4>
@@ -959,7 +963,7 @@ export function ScheduleClient({
 /** Ce înseamnă fiecare culoare din grilă. Fără ea, cele trei verzi-albastre-mov
  *  ar fi doar decor. */
 function Legenda() {
-  const feluri: FelInterval[] = ["site", "telefon", "privat"];
+  const feluri: FelInterval[] = ["site", "telefon", "privat", "impartire"];
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-1 text-[11.5px] text-muted-foreground">
       {feluri.map((fel) => {

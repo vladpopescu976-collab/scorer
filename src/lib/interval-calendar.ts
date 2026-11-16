@@ -2,7 +2,7 @@
 // stare e. Proprietarul care se uită la zi vrea întâi să știe pe cine are în
 // față: un client venit de pe site, unul care a sunat, sau propriul eveniment.
 
-export type FelInterval = "site" | "telefon" | "privat";
+export type FelInterval = "site" | "telefon" | "privat" | "impartire";
 
 export type StilInterval = {
   eticheta: string;
@@ -31,11 +31,18 @@ export const FEL_INTERVAL: Record<FelInterval, StilInterval> = {
     bulina: "bg-blue-500",
   },
   privat: {
-    eticheta: "Eveniment privat",
+    eticheta: "Eveniment privat sau repetat",
     fundal: "bg-violet-50 dark:bg-violet-500/10",
     margine: "border-violet-500",
     text: "text-violet-700 dark:text-violet-400",
     bulina: "bg-violet-500",
+  },
+  impartire: {
+    eticheta: "Split the bill",
+    fundal: "bg-amber-50 dark:bg-amber-500/10",
+    margine: "border-amber-400",
+    text: "text-amber-800 dark:text-amber-300",
+    bulina: "bg-amber-400",
   },
 };
 
@@ -59,7 +66,15 @@ export const HASURA_IN_ASTEPTARE =
 /**
  * O blocare cu nume de client e o oră luată la telefon; fără nume, e
  * evenimentul propriu al proprietarului (mentenanță, turneu, chirie privată).
+ * Ora blocată pe mai multe zile (o serie, „în fiecare marți”) e tot mov, ca
+ * evenimentele private, chiar dacă are un client.
  */
-export function felBlocare(clientName: string | null | undefined): FelInterval {
+export function felBlocare(clientName: string | null | undefined, serieId?: string | null): FelInterval {
+  if (serieId) return "privat";
   return clientName?.trim() ? "telefon" : "privat";
+}
+
+/** O rezervare de pe site e verde; cu nota împărțită (split the bill), galbenă. */
+export function felRezervare(areImpartire: boolean): FelInterval {
+  return areImpartire ? "impartire" : "site";
 }

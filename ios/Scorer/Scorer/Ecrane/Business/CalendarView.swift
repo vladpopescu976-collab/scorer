@@ -335,6 +335,7 @@ struct CalendarView: View {
             semn(Tema.intervalSite, "globe", "Site")
             semn(Tema.intervalTelefon, "phone.fill", "Telefon")
             semn(Tema.intervalPrivat, "lock.fill", "Privat")
+            semn(Tema.intervalImpartire, "person.3.fill", "Split")
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
@@ -486,7 +487,7 @@ struct CalendarView: View {
                                 )
                         }
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(eveniment.textPeBloc)
                     .overlay(alignment: .leading) {
                         // Muchia mai închisă face blocul să se citească ca un tot.
                         Rectangle().fill(.white.opacity(0.35)).frame(width: 2)
@@ -759,7 +760,10 @@ struct CalendarView: View {
         /// De unde vine ora ocupată. Culoarea blocului spune exact asta:
         /// proprietarul vrea întâi să știe pe cine are în față.
         enum Fel {
-            case site, telefon, privat
+            /// Rezervare de pe site (verde), notată la telefon (albastru),
+            /// eveniment privat sau oră blocată pe mai multe zile (mov),
+            /// rezervare cu nota împărțită, split the bill (galben).
+            case site, telefon, privat, impartire
         }
 
         var culoare: Color {
@@ -767,8 +771,14 @@ struct CalendarView: View {
             case .site: Tema.intervalSite
             case .telefon: Tema.intervalTelefon
             case .privat: Tema.intervalPrivat
+            case .impartire: Tema.intervalImpartire
             }
         }
+
+        /// Textul scris peste blocul colorat: alb, în afară de galben.
+        var textPeBloc: Color { fel == .impartire ? Tema.textImpartire : .white }
+        /// Culoarea textului colorat pe fond deschis (galbenul ar fi prea palid).
+        var culoareText: Color { fel == .impartire ? Color(red: 0.72, green: 0.50, blue: 0.0) : culoare }
 
         var simbol: String {
             if inAsteptare { return "clock" }
@@ -776,6 +786,7 @@ struct CalendarView: View {
             case .site: return "globe"
             case .telefon: return "phone.fill"
             case .privat: return "lock.fill"
+            case .impartire: return "person.3.fill"
             }
         }
 
@@ -783,13 +794,14 @@ struct CalendarView: View {
             switch fel {
             case .site: inAsteptare ? "Rezervare pe site · în așteptare" : "Rezervare pe site"
             case .telefon: "Comandă telefonică"
-            case .privat: "Eveniment privat"
+            case .privat: serieId != nil ? "Oră blocată pe mai multe zile" : "Eveniment privat"
+            case .impartire: inAsteptare ? "Split the bill · în așteptare" : "Split the bill"
             }
         }
 
         /// Rezervările clienților se mută altfel decât orele notate de
         /// proprietar: clientul trebuie să accepte noua oră.
-        var esteRezervare: Bool { fel == .site }
+        var esteRezervare: Bool { fel == .site || fel == .impartire }
 
         /// Rezervarea fără răspuns păstrează culoarea sursei, dar se desenează
         /// mai stinsă și cu contur întrerupt: se vede și de unde vine, și că
@@ -860,7 +872,7 @@ struct CalendarView: View {
                     subtitlu: rezervare.client?.telefon,
                     oraStart: start,
                     durataOre: durata,
-                    fel: .site,
+                    fel: rezervare.impartire != nil ? .impartire : .site,
                     inAsteptare: rezervare.status == .inAsteptare,
                     zi: zi,
                     terenId: rezervare.teren.id,
@@ -883,7 +895,8 @@ struct CalendarView: View {
                     subtitlu: blocare.clientTelefon ?? blocare.motiv,
                     oraStart: start,
                     durataOre: durata,
-                    fel: areClient ? .telefon : .privat,
+                    // O serie (aceeași oră pe mai multe zile) e mov, ca evenimentele private.
+                    fel: blocare.serieId != nil ? .privat : (areClient ? .telefon : .privat),
                     zi: zi,
                     serieId: blocare.serieId,
                     terenId: blocare.terenId,
@@ -1397,12 +1410,12 @@ private struct BlocZi: View {
                 HStack(spacing: 6) {
                     Text(eveniment.interval)
                         .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(eveniment.culoare)
+                        .foregroundStyle(eveniment.culoareText)
                     Text(eveniment.durataText)
                         .font(.caption2.weight(.medium))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(eveniment.culoare.opacity(0.16), in: .capsule)
-                        .foregroundStyle(eveniment.culoare)
+                        .foregroundStyle(eveniment.culoareText)
                     if let impartire = eveniment.impartire {
                         // Nota împărțită: câți au plătit, direct pe bloc.
                         Label("\(impartire.platite)/\(impartire.numarParti)", systemImage: "person.3.fill")

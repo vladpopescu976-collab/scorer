@@ -29,6 +29,9 @@ enum Tema {
     static let intervalSite = accent
     static let intervalTelefon = Color(red: 0.23, green: 0.51, blue: 0.96)
     static let intervalPrivat = Color(red: 0.55, green: 0.36, blue: 0.96)
+    /// Split the bill: galben. Pe el, textul e închis, nu alb, ca să se citească.
+    static let intervalImpartire = Color(red: 0.98, green: 0.76, blue: 0.16)
+    static let textImpartire = Color(red: 0.42, green: 0.29, blue: 0.0)
 
     static let gradientAccent = LinearGradient(
         colors: [accent, accentDeschis],
