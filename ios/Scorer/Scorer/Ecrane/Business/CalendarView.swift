@@ -751,6 +751,8 @@ struct CalendarView: View {
         var terenId: String?
         /// Numele terenului, scris pe bloc când se văd toate terenurile.
         var teren: String?
+        /// Split the bill, dacă organizatorul a împărțit nota.
+        var impartire: ImpartireScurta?
 
         /// De unde vine ora ocupată. Culoarea blocului spune exact asta:
         /// proprietarul vrea întâi să știe pe cine are în față.
@@ -860,7 +862,8 @@ struct CalendarView: View {
                     inAsteptare: rezervare.status == .inAsteptare,
                     zi: zi,
                     terenId: rezervare.teren.id,
-                    teren: cuNume ? nume[rezervare.teren.id] : nil
+                    teren: cuNume ? nume[rezervare.teren.id] : nil,
+                    impartire: rezervare.impartire
                 )
             )
         }
@@ -1047,6 +1050,9 @@ private struct DetaliuEveniment: View {
                 }
                 if let subtitlu = eveniment.subtitlu, !subtitlu.isEmpty {
                     LabeledContent("Detalii", value: subtitlu)
+                }
+                if let impartire = eveniment.impartire {
+                    EtichetaImpartire(impartire: impartire)
                 }
             }
 
@@ -1394,6 +1400,14 @@ private struct BlocZi: View {
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(eveniment.culoare.opacity(0.16), in: .capsule)
                         .foregroundStyle(eveniment.culoare)
+                    if let impartire = eveniment.impartire {
+                        // Nota împărțită: câți au plătit, direct pe bloc.
+                        Label("\(impartire.platite)/\(impartire.numarParti)", systemImage: "person.3.fill")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Color.orange.opacity(0.16), in: .capsule)
+                            .foregroundStyle(impartire.stare == "COMPLETA" ? Tema.accent : .orange)
+                    }
                 }
 
                 (Text(eveniment.titlu).foregroundStyle(.primary)

@@ -40,6 +40,8 @@ export async function GET(request: Request) {
         include: {
           ...includeStandard,
           customer: { select: { name: true, phone: true } },
+          // Proprietarul vede și când nota e împărțită: câți au plătit și cum s-a terminat.
+          impartire: { select: { cod: true, numarParti: true, stare: true, _count: { select: { parti: true } } } },
         },
       });
       return raspuns(rezervari.map(serializeazaRezervare));
@@ -50,7 +52,7 @@ export async function GET(request: Request) {
       orderBy: { startTime: "desc" },
       include: {
         ...includeStandard,
-        impartire: { select: { cod: true, numarParti: true, _count: { select: { parti: true } } } },
+        impartire: { select: { cod: true, numarParti: true, stare: true, _count: { select: { parti: true } } } },
       },
     });
     return raspuns(rezervari.map(serializeazaRezervare));

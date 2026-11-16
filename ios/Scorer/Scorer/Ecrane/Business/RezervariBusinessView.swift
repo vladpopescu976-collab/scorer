@@ -200,6 +200,10 @@ struct CardRezervareBusiness: View {
             Text("\(rezervare.inceput.ziScurta) · \(rezervare.inceput.oraScurta)–\(rezervare.sfarsit.oraScurta)")
                 .font(.subheadline)
 
+            if let impartire = rezervare.impartire {
+                EtichetaImpartire(impartire: impartire)
+            }
+
             HStack {
                 Text("\(Int(rezervare.pretTotal)) RON")
                     .font(.footnote.monospaced()).foregroundStyle(.secondary)
@@ -231,6 +235,33 @@ struct CardRezervareBusiness: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+/// Split the bill pe scurt, pentru proprietar: câți au plătit sau cum s-a terminat.
+struct EtichetaImpartire: View {
+    let impartire: ImpartireScurta
+
+    var body: some View {
+        Pastila(text: text, culoare: culoare, simbol: "person.3.fill")
+    }
+
+    private var text: String {
+        switch impartire.stare {
+        case "COMPLETA": return "Split the bill · plătit integral"
+        case "ESUATA": return "Split the bill · banii nu s-au strâns"
+        case "ANULATA": return "Split the bill · oprit de organizator"
+        default: return "Split the bill · \(impartire.platite) din \(impartire.numarParti) au plătit"
+        }
+    }
+
+    private var culoare: Color {
+        switch impartire.stare {
+        case "COMPLETA": return Tema.accent
+        case "ESUATA": return .red
+        case "ANULATA": return .gray
+        default: return .orange
+        }
     }
 }
 

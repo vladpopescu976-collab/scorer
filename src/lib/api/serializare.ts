@@ -84,7 +84,7 @@ export type RezervareApi = {
   client?: { nume: string; telefon: string | null; areCont: boolean };
   recenzie?: { nota: number; comentariu: string | null; raspunsProprietar: string | null } | null;
   /** Split the bill, dacă organizatorul a împărțit nota. */
-  impartire?: { cod: string; numarParti: number; platite: number } | null;
+  impartire?: { cod: string; numarParti: number; platite: number; stare?: string } | null;
 };
 
 type BookingCuTeren = Booking & {
@@ -93,7 +93,7 @@ type BookingCuTeren = Booking & {
   // apelantul nu a cerut deloc clientul.
   customer?: { name: string; phone: string | null } | null;
   review?: Pick<Review, "rating" | "comment" | "ownerReply"> | null;
-  impartire?: { cod: string; numarParti: number; _count: { parti: number } } | null;
+  impartire?: { cod: string; numarParti: number; stare?: string; _count: { parti: number } } | null;
 };
 
 export function serializeazaRezervare(booking: BookingCuTeren): RezervareApi {
@@ -140,7 +140,12 @@ export function serializeazaRezervare(booking: BookingCuTeren): RezervareApi {
     ...(booking.impartire !== undefined
       ? {
           impartire: booking.impartire
-            ? { cod: booking.impartire.cod, numarParti: booking.impartire.numarParti, platite: booking.impartire._count.parti }
+            ? {
+                cod: booking.impartire.cod,
+                numarParti: booking.impartire.numarParti,
+                platite: booking.impartire._count.parti,
+                ...(booking.impartire.stare ? { stare: booking.impartire.stare } : {}),
+              }
             : null,
         }
       : {}),
