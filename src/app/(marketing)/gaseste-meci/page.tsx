@@ -48,7 +48,7 @@ export default async function GasesteMeciPage({
         accent="Intră în joc."
         descriere="Alege orașul și vezi cine mai are nevoie de jucători. Sau pune tu un anunț, când îți lipsesc oameni."
       >
-        <div className="mb-6 inline-flex rounded-full bg-white/10 p-1 ring-1 ring-inset ring-white/15">
+        <div className="mx-auto mb-6 flex w-fit rounded-full bg-white/10 p-1 ring-1 ring-inset ring-white/15">
           {[
             { id: "", eticheta: "Caută jucători" },
             { id: "echipa", eticheta: "Caută echipă" },
@@ -73,7 +73,7 @@ export default async function GasesteMeciPage({
           })}
         </div>
         <FiltreMeciuri cale="/gaseste-meci" oras={oras} sport={sport} pastreaza={cautaEchipa ? { sectiune: "echipa" } : {}} />
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           {estePersonal ? (
             cautaEchipa ? (
               <PuneAnuntJucator orasImplicit={oras || eu?.city || ""} telefonImplicit={eu?.phone ?? ""} />
@@ -94,7 +94,7 @@ export default async function GasesteMeciPage({
         </div>
       </AntetMeciuri>
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-12">
         <DeEvaluat meciuri={deEvaluat} />
         {cautaEchipa ? (
           <>

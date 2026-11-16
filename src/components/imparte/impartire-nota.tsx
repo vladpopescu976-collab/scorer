@@ -129,15 +129,13 @@ export function ImpartireNota({ date, conectat, estePersonal }: { date: Impartir
   }
 
   return (
-    // Pe calculator: cardul verde fix în stânga, lista și plata în dreapta,
-    // în loc de o coloană îngustă în mijlocul ecranului.
-    <div className="mx-auto max-w-lg px-4 py-10 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:px-8">
+    <div className="mx-auto max-w-lg px-4 py-10">
       {/* Antetul: terenul, ora și inelul cu cine a plătit. */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_55%,#07160F_100%)] p-6 text-[#F3EFE6] shadow-[0_30px_60px_-30px_rgba(7,22,15,.7)] lg:sticky lg:top-24"
+        className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_55%,#07160F_100%)] p-6 text-[#F3EFE6] shadow-[0_30px_60px_-30px_rgba(7,22,15,.7)]"
       >
         <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#7BD389]/10 blur-3xl" />
         <div className="relative flex items-start justify-between gap-4">
@@ -183,7 +181,6 @@ export function ImpartireNota({ date, conectat, estePersonal }: { date: Impartir
         </div>
       </motion.div>
 
-      <div className="lg:[&>*:first-child]:mt-0">
       {/* Termenul: cât mai e de strâns banii sau cum s-a terminat. */}
       {strange ? (
         <div className="mt-4 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3">
@@ -323,8 +320,6 @@ export function ImpartireNota({ date, conectat, estePersonal }: { date: Impartir
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
         Mod demonstrativ: nu se debitează nimic.
       </p>
-
-      </div>
 
       <DialogPlataCard deschis={plata} laInchidere={() => setPlata(false)} suma={date.sumaParte} laPlata={dupaPlata} />
     </div>

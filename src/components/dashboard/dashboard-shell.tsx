@@ -44,9 +44,8 @@ export function DashboardShell({
 
   return (
     <div className="flex min-h-screen bg-[#F4F5F1]">
-      {/* Meniul lateral: verdele brandului, ca banda din aplicație. Card încadrat,
-          cu margini și colțuri rotunjite, ca antetele verzi de pe site. */}
-      <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100vh-1.5rem)] w-[256px] shrink-0 flex-col overflow-hidden rounded-[28px] shadow-[0_24px_50px_-28px_rgba(7,22,15,0.7)] bg-[radial-gradient(140%_80%_at_0%_0%,#17543A_0%,#0B2A1C_45%,#07160F_100%)] text-[#F3EFE6] md:flex">
+      {/* Meniul lateral: verdele brandului, ca banda din aplicație. */}
+      <aside className="sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col overflow-hidden bg-[radial-gradient(140%_80%_at_0%_0%,#17543A_0%,#0B2A1C_45%,#07160F_100%)] text-[#F3EFE6] md:flex">
         <div aria-hidden className="pointer-events-none absolute -left-16 top-1/3 h-64 w-64 rounded-full bg-[#7BD389]/[0.07] blur-3xl" />
         <div className="relative flex h-20 items-center gap-3 px-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-br from-[#0E6B3A] to-[#2FA560] text-white shadow-[0_8px_20px_-8px_rgba(47,165,96,0.8)] ring-1 ring-white/15">
@@ -115,7 +114,7 @@ export function DashboardShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col pb-28 md:pb-0">
-        <main className="flex-1 px-4 py-5 sm:px-8 sm:py-8 md:pt-3">
+        <main className="flex-1 px-4 py-5 sm:px-8 sm:py-8">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>

@@ -2,14 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 /**
- * Pe calculator, blocurile verzi de sus nu mai țin toată lățimea: un card cu
- * margini, centrat, lat de cel mult 1216px (conținutul, plus o margine), care începe la 12px de marginea de
- * sus (bara de navigare rămâne în el).
- */
-export const CADRU_VERDE =
-  "lg:mx-[max(1rem,calc((100%_-_1216px)/2))] lg:-mt-[3.25rem] lg:rounded-[40px]";
-
-/**
  * Banda verde de sus a paginilor, în stilul primei pagini: etichetă mică,
  * titlu mare cu un accent în serif italic (semnătura Scorer) și o descriere.
  */
@@ -29,18 +21,17 @@ export function AntetPagina({
   return (
     // Urcă sub bara de sus (care devine transparentă) și se termină cu colțuri
     // rotunjite, ca banda din aplicație: pe telefon, site-ul și aplicația arată la fel.
-    // Pe ecran lat devine un card încadrat și centrat (CADRU_VERDE), nu o bandă
-    // pe toată lățimea cu gol în dreapta.
-    <section className={`relative -mt-16 overflow-hidden rounded-b-[32px] bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_50%,#07160F_100%)] text-[#F3EFE6] shadow-[0_24px_60px_-30px_rgba(7,22,15,0.65)] sm:rounded-b-[48px] ${CADRU_VERDE}`}>
+    <section className="relative -mt-16 overflow-hidden rounded-b-[32px] bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_50%,#07160F_100%)] text-[#F3EFE6] shadow-[0_24px_60px_-30px_rgba(7,22,15,0.65)] sm:rounded-b-[48px]">
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[200px] rotate-[-24deg] bg-gradient-to-b from-[#F3EFE6]/[0.12] to-transparent blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -right-16 top-24 h-64 w-64 rounded-full bg-[#7BD389]/10 blur-3xl" />
-      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-28 sm:px-6 sm:pb-12 sm:pt-28 lg:px-8 lg:pb-10 lg:pt-24">
-        <p className="text-[13px] font-medium text-[#F3EFE6]/60">{eticheta}</p>
-        <h1 className="mt-3 text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[3.2rem]">
+      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-28 sm:px-6 sm:pb-14 sm:pt-32 lg:px-8">
+        {/* Textul antetului e centrat pe toate paginile. */}
+        <p className="text-center text-[13px] font-medium text-[#F3EFE6]/60">{eticheta}</p>
+        <h1 className="mt-3 text-center text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[3.2rem]">
           {titlu}
           {accent && <> <span className="font-display font-normal italic text-[#F3EFE6]/60">{accent}</span></>}
         </h1>
-        {descriere && <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-[#F3EFE6]/65">{descriere}</p>}
+        {descriere && <p className="mx-auto mt-4 max-w-xl text-center text-[16px] leading-relaxed text-[#F3EFE6]/65">{descriere}</p>}
         {children && <div className="mt-8">{children}</div>}
       </div>
     </section>
@@ -113,7 +104,7 @@ export function CategoriiSport({
   const toate = [{ value: "", label: "Toate", icon: null as LucideIcon | null }, ...sporturi];
   return (
     <nav aria-label="Sporturi" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
-      <ul className="flex gap-7">
+      <ul className="mx-auto flex w-fit gap-7">
         {toate.map((s) => {
           const ales = activ === s.value;
           const Icon = s.icon;
@@ -166,8 +157,9 @@ export function AntetPanou({
   return (
     <section className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(120%_140%_at_0%_0%,#17543A_0%,#0B2A1C_50%,#07160F_100%)] p-6 text-[#F3EFE6] shadow-[0_24px_50px_-28px_rgba(7,22,15,0.7)] sm:p-8">
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#7BD389]/10 blur-3xl" />
-      <div className="relative flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <div className="min-w-0 flex-1">
+      {/* Titlul centrat, ca pe restul site-ului; butoanele paginii sub el. */}
+      <div className="relative flex flex-col items-center gap-5 text-center">
+        <div className="min-w-0">
           <p className="text-[12.5px] font-medium text-[#F3EFE6]/60">{eticheta}</p>
           <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] first-letter:uppercase sm:text-[36px]">
             {titlu}
@@ -175,7 +167,7 @@ export function AntetPanou({
           </h1>
           {detaliu && <p className="mt-2 text-[14px] text-[#F3EFE6]/65">{detaliu}</p>}
         </div>
-        {actiuni && <div className="flex shrink-0 flex-wrap items-center gap-2 text-foreground">{actiuni}</div>}
+        {actiuni && <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 text-left text-foreground">{actiuni}</div>}
       </div>
       {children && <div className="relative mt-7">{children}</div>}
     </section>

@@ -87,7 +87,7 @@ export function PaginaCont({ user, note }: { user: DateCont; note?: NotePrimite 
   ];
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-14 lg:max-w-6xl lg:px-8">
+    <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-14">
       <Button
         variant="ghost"
         size="sm"
@@ -99,11 +99,9 @@ export function PaginaCont({ user, note }: { user: DateCont; note?: NotePrimite 
         {esteBusiness ? "Înapoi la panou" : "Înapoi pe site"}
       </Button>
 
-      {/* Pe calculator: cardul verde stă fix în stânga, secțiunile în dreapta,
-          în loc de o coloană îngustă cu gol mare de o parte și de alta. */}
-      <div className="space-y-12 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0">
+      <div className="space-y-12">
         {/* Antet: poza, numele și tipul contului, centrate și aerisite. */}
-        <section className="relative flex flex-col items-center overflow-hidden rounded-[28px] lg:sticky lg:top-8 bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_55%,#07160F_100%)] px-6 pb-9 pt-10 text-center text-[#F3EFE6] shadow-[0_30px_60px_-30px_rgba(7,22,15,.7)]">
+        <section className="relative flex flex-col items-center overflow-hidden rounded-[28px] bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_55%,#07160F_100%)] px-6 pb-9 pt-10 text-center text-[#F3EFE6] shadow-[0_30px_60px_-30px_rgba(7,22,15,.7)]">
           <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#7BD389]/10 blur-3xl" />
           <p className="relative mb-5 text-[13px] font-medium text-[#F3EFE6]/60">
             Contul tău <span className="font-display text-[15px] italic">· Scorer</span>
@@ -123,52 +121,50 @@ export function PaginaCont({ user, note }: { user: DateCont; note?: NotePrimite 
           </div>
         </section>
 
-        <div className="space-y-12">
-          {/* Date de contact și securitate: fiecare se schimbă cu confirmare. */}
-          <Sectiune titlu="Contact și securitate" nota="Orice schimbare cere parola actuală și un cod primit pe email.">
-            <ul className="divide-y">
-              {securitate.map((rand) => (
-                <li key={rand.tip} className="flex items-center gap-4 px-5 py-5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                    <rand.pictograma className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] text-muted-foreground">{rand.eticheta}</p>
-                    <p className="truncate text-[15px] font-medium">{rand.valoare}</p>
-                  </div>
-                  <SchimbaDate tip={rand.tip} nume={user.name} email={user.email} />
-                </li>
-              ))}
-            </ul>
-          </Sectiune>
-
-          <Sectiune titlu="Profil">
-            <dl className="grid gap-x-8 gap-y-6 p-6 sm:grid-cols-2">
-              {randuri.map((rand) => (
-                <div key={rand.eticheta} className="space-y-1">
-                  <dt className="text-[13px] text-muted-foreground">{rand.eticheta}</dt>
-                  <dd className="text-[15px] font-medium">{rand.valoare}</dd>
+        {/* Date de contact și securitate: fiecare se schimbă cu confirmare. */}
+        <Sectiune titlu="Contact și securitate" nota="Orice schimbare cere parola actuală și un cod primit pe email.">
+          <ul className="divide-y">
+            {securitate.map((rand) => (
+              <li key={rand.tip} className="flex items-center gap-4 px-5 py-5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <rand.pictograma className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] text-muted-foreground">{rand.eticheta}</p>
+                  <p className="truncate text-[15px] font-medium">{rand.valoare}</p>
                 </div>
-              ))}
-              {!esteBusiness && user.sports.length > 0 && (
-                <div className="space-y-2 sm:col-span-2">
-                  <dt className="text-[13px] text-muted-foreground">Sporturi preferate</dt>
-                  <dd className="flex flex-wrap gap-2">
-                    {user.sports.map((sport) => (
-                      <Badge key={sport} variant="secondary" className="rounded-full px-3 py-1 text-sm">
-                        {sportMeta[sport].label}
-                      </Badge>
-                    ))}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </Sectiune>
+                <SchimbaDate tip={rand.tip} nume={user.name} email={user.email} />
+              </li>
+            ))}
+          </ul>
+        </Sectiune>
 
-          {note && <NotePrimiteCont note={note} />}
+        <Sectiune titlu="Profil">
+          <dl className="grid gap-x-8 gap-y-6 p-6 sm:grid-cols-2">
+            {randuri.map((rand) => (
+              <div key={rand.eticheta} className="space-y-1">
+                <dt className="text-[13px] text-muted-foreground">{rand.eticheta}</dt>
+                <dd className="text-[15px] font-medium">{rand.valoare}</dd>
+              </div>
+            ))}
+            {!esteBusiness && user.sports.length > 0 && (
+              <div className="space-y-2 sm:col-span-2">
+                <dt className="text-[13px] text-muted-foreground">Sporturi preferate</dt>
+                <dd className="flex flex-wrap gap-2">
+                  {user.sports.map((sport) => (
+                    <Badge key={sport} variant="secondary" className="rounded-full px-3 py-1 text-sm">
+                      {sportMeta[sport].label}
+                    </Badge>
+                  ))}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Sectiune>
 
-          <ZonaPericuloasa esteBusiness={esteBusiness} />
-        </div>
+        {note && <NotePrimiteCont note={note} />}
+
+        <ZonaPericuloasa esteBusiness={esteBusiness} />
       </div>
     </div>
   );

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, Pencil, Sparkles, Users } from "lucide-react";
+import { MapPin, Clock, Pencil, Sparkles, Users } from "lucide-react";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { optiuneDinTeren } from "@/lib/optiuni-teren";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BookingForm } from "@/components/booking-form";
 import { FieldImage } from "@/components/field-image";
@@ -14,7 +15,6 @@ import { Stars } from "@/components/reviews";
 import { sportMeta } from "@/lib/sports";
 import { formateleTerenului } from "@/lib/formate-teren";
 import { normalizeazaOras } from "@/lib/orase";
-import { AntetPagina } from "@/components/antet-pagina";
 
 // Baza Prisma Postgres se suspenda cand e inactiva, iar prima cerere
 // care o trezeste poate dura ~30s. Implicit Vercel taie functia la 10s,
@@ -62,44 +62,8 @@ export default async function FieldDetailPage({ params }: { params: Promise<{ id
       ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
       : 0;
 
-  const ora = (h: number) => `${String(h).padStart(2, "0")}:00`;
-
   return (
-    <>
-    {/* Antetul verde, ca pe restul site-ului: numele, adresa și ce cauți
-        primul (programul, telefonul, nota). */}
-    <AntetPagina eticheta={meta.label} titlu={field.name} descriere={`${field.address}, ${normalizeazaOras(field.city)}`}>
-      <div className="flex flex-wrap items-center gap-2 text-[13.5px]">
-        {formateleTerenului(field.sportType, field.formate).map((format) => (
-          <span key={format.cod} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 tabular-nums ring-1 ring-inset ring-white/10">
-            <Users className="h-3.5 w-3.5 text-[#7BD389]" />
-            {format.cod}
-            <span className="text-[#F3EFE6]/60">· {format.jucatori} jucători</span>
-          </span>
-        ))}
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 tabular-nums ring-1 ring-inset ring-white/10">
-          <Clock className="h-3.5 w-3.5 text-[#7BD389]" />
-          {ora(field.openingHour)} – {ora(field.closingHour)}
-        </span>
-        {reviews.length > 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 ring-1 ring-inset ring-white/10">
-            <Stars value={average} />
-            <span className="font-medium">{average.toFixed(1)}</span>
-            <span className="text-[#F3EFE6]/60">({reviews.length})</span>
-          </span>
-        )}
-        {!field.isActive && (
-          <span className="rounded-full bg-amber-400/15 px-3 py-1.5 text-amber-300 ring-1 ring-inset ring-amber-400/30">Indisponibil</span>
-        )}
-      </div>
-      {/* Mulți sună direct, în loc să completeze formularul de rezervare. */}
-      <TelefonTeren
-        telefon={field.contactPhone}
-        marime="mare"
-        className="mx-0 mt-4 w-fit rounded-full bg-[#F3EFE6] px-4 text-[#0B2A1C] hover:bg-white"
-      />
-    </AntetPagina>
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           {field.images.length > 0 ? (
@@ -143,6 +107,44 @@ export default async function FieldDetailPage({ params }: { params: Promise<{ id
               </div>
             </div>
           )}
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className="gap-1">
+                <SportIcon className="h-3.5 w-3.5" />
+                {meta.label}
+              </Badge>
+              {formateleTerenului(field.sportType, field.formate).map((format) => (
+                <Badge key={format.cod} variant="outline" className="gap-1 tabular-nums">
+                  <Users className="h-3.5 w-3.5 text-primary" />
+                  {format.cod}
+                  <span className="font-normal text-muted-foreground">· {format.jucatori} jucători</span>
+                </Badge>
+              ))}
+              {!field.isActive && <Badge variant="outline">Indisponibil</Badge>}
+            </div>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{field.name}</h1>
+            {reviews.length > 0 && (
+              <p className="mt-1.5 flex items-center gap-2 text-[13.5px]">
+                <Stars value={average} />
+                <span className="font-medium">{average.toFixed(1)}</span>
+                <span className="text-muted-foreground">
+                  ({reviews.length} {reviews.length === 1 ? "recenzie" : "recenzii"})
+                </span>
+              </p>
+            )}
+            <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
+              <MapPin className="h-4 w-4" />
+              {field.address}, {normalizeazaOras(field.city)}
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
+              <Clock className="h-4 w-4" />
+              Program: {String(field.openingHour).padStart(2, "0")}:00 – {String(field.closingHour).padStart(2, "0")}:00
+            </p>
+            {/* Sus, lângă adresă: mulți sună direct, în loc să completeze
+                formularul de rezervare. */}
+            <TelefonTeren telefon={field.contactPhone} marime="mare" className="mt-2" />
+          </div>
 
           {field.description && (
             <div>
@@ -249,6 +251,5 @@ export default async function FieldDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
     </div>
-    </>
   );
 }

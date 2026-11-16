@@ -69,7 +69,7 @@ export function Navbar() {
   // corp comun cu ea; la derulare devine albă, ca pe celelalte pagini.
   // La fel pe paginile cu banda verde sus (ca în aplicație): bara stă peste ea.
   const paginiVerzi = ["/", "/cauta-terenuri", "/gaseste-meci", ...(session?.user ? ["/favorite", "/rezervarile-mele"] : [])];
-  const peHero = (paginiVerzi.includes(pathname) || pathname.startsWith("/pagini/") || pathname.startsWith("/terenuri/")) && !scrolled && !mobileOpen;
+  const peHero = paginiVerzi.includes(pathname) && !scrolled && !mobileOpen;
 
   useEffect(() => {
     if (!isPersonal) return;
@@ -94,7 +94,7 @@ export function Navbar() {
           : "border-black/[0.06] bg-background/85 text-foreground backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 dark:border-white/10"
       )}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2.5">
           <span
             className={cn(

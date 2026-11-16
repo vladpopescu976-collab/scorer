@@ -37,7 +37,7 @@ export function FiltreMeciuri({ cale, oras, sport, cuNume = false, nume = "", pa
           e.preventDefault();
           aplica({});
         }}
-        className="flex w-full max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 text-neutral-900 shadow-[0_1px_1px_rgba(0,0,0,0.08),0_10px_20px_-6px_rgba(0,0,0,0.28),0_40px_80px_-20px_rgba(0,0,0,0.6)] sm:flex-row sm:items-center sm:rounded-full"
+        className="mx-auto flex w-full max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 text-neutral-900 shadow-[0_1px_1px_rgba(0,0,0,0.08),0_10px_20px_-6px_rgba(0,0,0,0.28),0_40px_80px_-20px_rgba(0,0,0,0.6)] sm:flex-row sm:items-center sm:rounded-full"
       >
         <div className="flex flex-1 items-center px-3 py-2">
           <SelectorOras
@@ -74,7 +74,7 @@ export function FiltreMeciuri({ cale, oras, sport, cuNume = false, nume = "", pa
         </button>
       </form>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         {[{ value: "", label: "Toate" }, ...sportOptions.filter((s) => s.value !== "OTHER")].map((s) => (
           <button
             key={s.value}

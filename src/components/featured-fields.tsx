@@ -14,7 +14,7 @@ export async function FeaturedFields() {
   });
 
   return (
-    <section id="terenuri" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+    <section id="terenuri" className="mx-auto max-w-6xl px-4 py-20">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Terenuri recomandate</h2>
