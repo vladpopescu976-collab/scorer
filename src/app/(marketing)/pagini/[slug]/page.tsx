@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AntetPagina } from "@/components/antet-pagina";
 import { PAGINI, listaPagini } from "@/lib/pagini";
 
 export const maxDuration = 60;
@@ -25,17 +26,31 @@ export default async function PaginaStatica({ params }: { params: Promise<{ slug
   if (!pagina) notFound();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{pagina.titlu}</h1>
-      {pagina.actualizat && (
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Ultima actualizare: {pagina.actualizat}
-        </p>
-      )}
-
-      <div className="mt-8 space-y-8">
-        {pagina.sectiuni.map((sectiune) => (
-          <section key={sectiune.titlu}>
+    <>
+      <AntetPagina
+        eticheta="Scorer"
+        titlu={pagina.titlu}
+        descriere={pagina.actualizat ? `Ultima actualizare: ${pagina.actualizat}` : undefined}
+      />
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 lg:px-8">
+        {/* Cuprinsul, fix în stânga pe calculator: textul nu mai stă singur, îngust, în mijloc. */}
+        <nav aria-label="Cuprins" className="hidden lg:block">
+          <div className="sticky top-24 space-y-1 rounded-3xl border border-black/[0.06] bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.08)]">
+            <p className="px-2 pb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Cuprins</p>
+            {pagina.sectiuni.map((sectiune, i) => (
+              <a
+                key={sectiune.titlu}
+                href={`#s${i}`}
+                className="block rounded-xl px-2 py-1.5 text-[13.5px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                {sectiune.titlu}
+              </a>
+            ))}
+          </div>
+        </nav>
+      <div className="max-w-3xl space-y-8">
+        {pagina.sectiuni.map((sectiune, i) => (
+          <section key={sectiune.titlu} id={`s${i}`} className="scroll-mt-24">
             <h2 className="text-lg font-semibold">{sectiune.titlu}</h2>
             <div className="mt-2 space-y-3">
               {sectiune.paragrafe.map((text, i) => (
@@ -60,6 +75,7 @@ export default async function PaginaStatica({ params }: { params: Promise<{ slug
           </section>
         ))}
       </div>
-    </div>
+      </div>
+    </>
   );
 }
