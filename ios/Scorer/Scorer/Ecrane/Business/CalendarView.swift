@@ -753,6 +753,8 @@ struct CalendarView: View {
         var teren: String?
         /// Split the bill, dacă organizatorul a împărțit nota.
         var impartire: ImpartireScurta?
+        /// Prețul rezervării, pentru cât s-a strâns din el.
+        var pret: Double?
 
         /// De unde vine ora ocupată. Culoarea blocului spune exact asta:
         /// proprietarul vrea întâi să știe pe cine are în față.
@@ -863,7 +865,8 @@ struct CalendarView: View {
                     zi: zi,
                     terenId: rezervare.teren.id,
                     teren: cuNume ? nume[rezervare.teren.id] : nil,
-                    impartire: rezervare.impartire
+                    impartire: rezervare.impartire,
+                    pret: rezervare.pretTotal
                 )
             )
         }
@@ -1052,7 +1055,7 @@ private struct DetaliuEveniment: View {
                     LabeledContent("Detalii", value: subtitlu)
                 }
                 if let impartire = eveniment.impartire {
-                    EtichetaImpartire(impartire: impartire)
+                    ProgresImpartire(impartire: impartire, total: eveniment.pret ?? 0)
                 }
             }
 

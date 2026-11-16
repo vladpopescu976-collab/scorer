@@ -40,8 +40,11 @@ export async function GET(request: Request) {
         include: {
           ...includeStandard,
           customer: { select: { name: true, phone: true } },
-          // Proprietarul vede și când nota e împărțită: câți au plătit și cum s-a terminat.
-          impartire: { select: { cod: true, numarParti: true, stare: true, _count: { select: { parti: true } } } },
+          // Proprietarul vede și când nota e împărțită: câți au plătit, cât s-a
+          // strâns, până când și cum s-a terminat.
+          impartire: {
+            select: { cod: true, numarParti: true, stare: true, termen: true, parti: { select: { suma: true } }, _count: { select: { parti: true } } },
+          },
         },
       });
       return raspuns(rezervari.map(serializeazaRezervare));

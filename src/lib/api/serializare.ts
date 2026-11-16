@@ -1,4 +1,4 @@
-import type { Booking, BookingStatus, Field, FieldExtra, Review, SportType } from "@prisma/client";
+import type { Booking, BookingStatus, Field, FieldExtra, Prisma, Review, SportType } from "@prisma/client";
 
 import { normalizeazaOras } from "@/lib/orase";
 import { clientulRezervarii } from "@/lib/client-rezervare";
@@ -84,7 +84,15 @@ export type RezervareApi = {
   client?: { nume: string; telefon: string | null; areCont: boolean };
   recenzie?: { nota: number; comentariu: string | null; raspunsProprietar: string | null } | null;
   /** Split the bill, dacă organizatorul a împărțit nota. */
-  impartire?: { cod: string; numarParti: number; platite: number; stare?: string } | null;
+  impartire?: {
+    cod: string;
+    numarParti: number;
+    platite: number;
+    stare?: string;
+    /** Doar pentru proprietar: cât s-a strâns până acum și până când se poate plăti. */
+    strans?: number;
+    termen?: string;
+  } | null;
 };
 
 type BookingCuTeren = Booking & {
@@ -93,7 +101,14 @@ type BookingCuTeren = Booking & {
   // apelantul nu a cerut deloc clientul.
   customer?: { name: string; phone: string | null } | null;
   review?: Pick<Review, "rating" | "comment" | "ownerReply"> | null;
-  impartire?: { cod: string; numarParti: number; stare?: string; _count: { parti: number } } | null;
+  impartire?: {
+    cod: string;
+    numarParti: number;
+    stare?: string;
+    termen?: Date;
+    parti?: { suma: Prisma.Decimal }[];
+    _count: { parti: number };
+  } | null;
 };
 
 export function serializeazaRezervare(booking: BookingCuTeren): RezervareApi {
@@ -145,6 +160,10 @@ export function serializeazaRezervare(booking: BookingCuTeren): RezervareApi {
                 numarParti: booking.impartire.numarParti,
                 platite: booking.impartire._count.parti,
                 ...(booking.impartire.stare ? { stare: booking.impartire.stare } : {}),
+                ...(booking.impartire.parti
+                  ? { strans: Math.round(booking.impartire.parti.reduce((t, p) => t + Number(p.suma), 0) * 100) / 100 }
+                  : {}),
+                ...(booking.impartire.termen ? { termen: booking.impartire.termen.toISOString() } : {}),
               }
             : null,
         }

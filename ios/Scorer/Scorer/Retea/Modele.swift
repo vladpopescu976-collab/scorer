@@ -443,6 +443,9 @@ struct ImpartireScurta: Codable, Sendable {
     let platite: Int
     /// „STRANGE”, „COMPLETA”, „ESUATA” sau „ANULATA”. Vine doar pentru proprietar.
     var stare: String?
+    /// Doar pentru proprietar: cât s-a strâns și până când se mai poate plăti.
+    var strans: Double?
+    var termen: Date?
 }
 
 /// Split the bill: cine a plătit și cât mai e de strâns. Organizatorul e primul.

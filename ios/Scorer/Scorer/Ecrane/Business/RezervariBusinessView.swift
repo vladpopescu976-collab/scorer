@@ -201,7 +201,7 @@ struct CardRezervareBusiness: View {
                 .font(.subheadline)
 
             if let impartire = rezervare.impartire {
-                EtichetaImpartire(impartire: impartire)
+                ProgresImpartire(impartire: impartire, total: rezervare.pretTotal)
             }
 
             HStack {
@@ -262,6 +262,71 @@ struct EtichetaImpartire: View {
         case "ANULATA": return .gray
         default: return .orange
         }
+    }
+}
+
+/// Cât s-a strâns din notă, cât mai lipsește și cât timp mai au jucătorii.
+struct ProgresImpartire: View {
+    let impartire: ImpartireScurta
+    let total: Double
+
+    private var strans: Double { min(impartire.strans ?? 0, total) }
+    private var rest: Double { max(0, total - strans) }
+    private var seStrange: Bool { impartire.stare == nil || impartire.stare == "STRANGE" }
+
+    private var culoare: Color {
+        switch impartire.stare {
+        case "COMPLETA": return Tema.accent
+        case "ESUATA": return .red
+        case "ANULATA": return .gray
+        default: return .orange
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            EtichetaImpartire(impartire: impartire)
+
+            ProgressView(value: strans, total: max(total, 1))
+                .tint(culoare)
+
+            HStack(alignment: .firstTextBaseline) {
+                (Text("Strâns ").foregroundStyle(.secondary)
+                 + Text("\(lei(strans)) din \(lei(total)) RON").fontWeight(.semibold))
+                    .font(.caption)
+                Spacer(minLength: 6)
+                if seStrange && rest > 0 {
+                    Text("mai sunt \(lei(rest)) RON")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(culoare)
+                }
+            }
+
+            if seStrange, let termen = impartire.termen {
+                // Se actualizează singur în fiecare minut.
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    Label(timpRamas(pana: termen, acum: context.date), systemImage: "timer")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(10)
+        .background(culoare.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
+    }
+
+    private func lei(_ suma: Double) -> String {
+        suma.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "ro_RO")))
+    }
+
+    private func timpRamas(pana termen: Date, acum: Date) -> String {
+        let secunde = Int(termen.timeIntervalSince(acum))
+        guard secunde > 0 else { return "Timpul pentru plată s-a terminat" }
+        let ore = secunde / 3600
+        let minute = (secunde % 3600) / 60
+        if ore >= 24 { return "Mai au \(ore / 24) z \(ore % 24) h să plătească" }
+        if ore > 0 { return "Mai au \(ore) h \(minute) min să plătească" }
+        return "Mai au \(max(minute, 1)) min să plătească"
     }
 }
 
