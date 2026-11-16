@@ -92,11 +92,12 @@ struct CautaTerenuriView: View {
 
     /// Banda verde de sus: titlul, bara de căutare și sporturile, ca pe site.
     private var antet: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Terenuri").font(.footnote.weight(.medium)).opacity(0.6)
-                (Text("Caută terenuri.").font(.system(size: 30, weight: .semibold))
-                 + Text(" Joacă azi.").font(.system(size: 28, weight: .regular, design: .serif).italic()).foregroundStyle(Tema.creta.opacity(0.6)))
+        // Mai compact decât restul antetelor: aici lista de terenuri e ce contează.
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Terenuri").font(.caption.weight(.medium)).opacity(0.6)
+                (Text("Caută terenuri.").font(.system(size: 25, weight: .semibold))
+                 + Text(" Joacă azi.").font(.system(size: 23, weight: .regular, design: .serif).italic()).foregroundStyle(Tema.creta.opacity(0.6)))
                     .tracking(-0.6)
             }
             .padding(.horizontal, 20)
@@ -107,8 +108,8 @@ struct CautaTerenuriView: View {
             categorii
         }
         .foregroundStyle(Tema.creta)
-        .padding(.top, 2)
-        .padding(.bottom, 18)
+        .padding(.top, 0)
+        .padding(.bottom, 12)
         .background { FundalVerde() }
     }
 
@@ -137,7 +138,7 @@ struct CautaTerenuriView: View {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: "slider.horizontal.3")
                         .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 36, height: 36)
+                        .frame(width: 32, height: 32)
                         .background(Tema.fundal, in: .circle)
                     if filtreActive > 0 {
                         Circle()
@@ -147,9 +148,9 @@ struct CautaTerenuriView: View {
                     }
                 }
             }
-            .padding(.vertical, 9)
-            .padding(.leading, 18)
-            .padding(.trailing, 9)
+            .padding(.vertical, 6)
+            .padding(.leading, 16)
+            .padding(.trailing, 7)
             // Bara e albă pe banda verde: culorile textului vin de la sistem, nu crem.
             .foregroundStyle(Color.primary)
             .background(Tema.fisa, in: .capsule)
@@ -174,7 +175,7 @@ struct CautaTerenuriView: View {
 
     private var categorii: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 26) {
+            HStack(spacing: 24) {
                 Categorie(simbol: "square.grid.2x2", eticheta: "Toate", activ: sportAles == nil) {
                     sportAles = nil
                     dimensiuni = []
@@ -304,8 +305,8 @@ private struct Categorie: View {
 
     var body: some View {
         Button(action: actiune) {
-            VStack(spacing: 7) {
-                Image(systemName: simbol).font(.system(size: 19))
+            VStack(spacing: 5) {
+                Image(systemName: simbol).font(.system(size: 17))
                 Text(eticheta)
                     .font(.caption2.weight(activ ? .semibold : .regular))
                     .fixedSize()
