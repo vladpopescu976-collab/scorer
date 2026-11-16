@@ -132,7 +132,6 @@ export function ScheduleClient({
   // Ziua arată toate terenurile una lângă alta; săptămâna arată un singur
   // teren, cu cele șapte zile pe coloane, ca un calendar de perete.
   const [mod, setMod] = useState<"zi" | "saptamana">("zi");
-  const [terenSapt, setTerenSapt] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Ce ocupă efectiv terenul: rezervările active plus orele blocate manual.
@@ -161,7 +160,8 @@ export function ScheduleClient({
     [toateTerenurile]
   );
 
-  const terenSaptamana = fields.find((f) => f.id === terenSapt) ?? fields[0];
+  // Pe săptămână: terenul ales la „Teren” sau, cu toate terenurile, primul.
+  const terenSaptamana = fields[0];
 
   const zileSaptamana = useMemo(() => {
     const d = selectedDate;
@@ -259,7 +259,7 @@ export function ScheduleClient({
         accent={mod === "zi" ? longDateFmt.format(selectedDate) : intervalSaptamana}
         detaliu={mod === "saptamana" && terenSaptamana ? terenSaptamana.name : undefined}
         actiuni={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <div className="flex items-center gap-1 rounded-full bg-white p-1 shadow-sm">
               <button
                 type="button"
@@ -347,10 +347,10 @@ export function ScheduleClient({
           </div>
         }
       >
-        {/* Pe verde, ca în aplicație: comutatorul Zi / Săptămână și, pe
-            săptămână, terenul afișat. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="grid w-full grid-cols-2 rounded-full bg-white/[0.08] p-1 ring-1 ring-inset ring-white/10 sm:w-64">
+        {/* Pe verde, ca în aplicație: comutatorul Zi / Săptămână, la mijloc.
+            Pe săptămână se vede un teren: cel ales mai jos, la „Teren”. */}
+        <div className="flex justify-center">
+          <div className="grid w-full grid-cols-2 rounded-full bg-white/[0.08] p-1 ring-1 ring-inset ring-white/10 sm:w-72">
             {(["zi", "saptamana"] as const).map((m) => (
               <button
                 key={m}
@@ -364,27 +364,6 @@ export function ScheduleClient({
               </button>
             ))}
           </div>
-          {mod === "saptamana" && fields.length > 1 && (
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:pb-0">
-              {fields.map((f) => {
-                const ales = f.id === terenSaptamana?.id;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setTerenSapt(f.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium ring-1 ring-inset transition-colors ${
-                      ales
-                        ? "bg-[#F3EFE6] text-[#0B2A1C] ring-transparent"
-                        : "bg-white/[0.06] text-[#F3EFE6]/75 ring-white/15 hover:text-[#F3EFE6]"
-                    }`}
-                  >
-                    {f.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       </AntetPanou>
 
