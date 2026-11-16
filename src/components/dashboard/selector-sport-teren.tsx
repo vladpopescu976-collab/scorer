@@ -48,9 +48,13 @@ export function SelectorSportTeren({
   );
 
   if (terenuri.length < 2) return null;
+  // Cu terenuri dintr-un singur sport (de exemplu doar fotbal), alegerea
+  // sportului n-ar avea ce schimba: rămâne doar terenul.
+  const maiMulteSporturi = sporturi.length > 1;
 
   return (
     <div className={cn("flex flex-wrap items-end gap-3", className)}>
+      {maiMulteSporturi && (
       <div className="min-w-[168px] flex-1 sm:flex-none">
         <Label className="text-[11.5px] text-muted-foreground">Sport</Label>
         <Select
@@ -80,6 +84,7 @@ export function SelectorSportTeren({
           </SelectContent>
         </Select>
       </div>
+      )}
 
       <div className="min-w-[208px] flex-1 sm:flex-none">
         <Label className="text-[11.5px] text-muted-foreground">Teren</Label>
