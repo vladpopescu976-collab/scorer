@@ -172,7 +172,8 @@ export function BookingsTable({ bookings, fields }: { bookings: Row[]; fields: {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Filtrele la mijloc, ca în calendar. */}
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <Popover>
           <PopoverTrigger
             render={
@@ -190,7 +191,7 @@ export function BookingsTable({ bookings, fields }: { bookings: Row[]; fields: {
               </span>
             )}
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-80 space-y-5 rounded-2xl p-5">
+          <PopoverContent align="center" className="w-80 space-y-5 rounded-2xl p-5">
             <GrupFiltru titlu="Ordine">
               {ORDINI.map((o) => (
                 <button
@@ -251,6 +252,7 @@ export function BookingsTable({ bookings, fields }: { bookings: Row[]; fields: {
       {/* Aceeași alegere ca în orar: întâi sportul, apoi terenul. O listă cu
           toate terenurile cerea citite douăzeci de nume ca să fie găsit unul. */}
       <SelectorSportTeren
+        className="justify-center"
         terenuri={fields}
         sportAles={sportAles}
         terenAles={terenAles}
