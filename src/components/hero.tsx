@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { CADRU_VERDE } from "@/components/antet-pagina";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -124,7 +125,7 @@ export function Hero({ numarTerenuri = 0 }: { numarTerenuri?: number }) {
         mx.set(0);
         my.set(0);
       }}
-      className="relative -mt-16 overflow-hidden bg-[#07160F] text-[#F3EFE6]"
+      className={`relative -mt-16 overflow-hidden bg-[#07160F] text-[#F3EFE6] ${CADRU_VERDE}`}
     >
       {/* Fundal: stadion seara. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -169,7 +170,7 @@ export function Hero({ numarTerenuri = 0 }: { numarTerenuri?: number }) {
         <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(0,0,0,0.35)_100%)]" />
       </div>
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-4 pb-24 pt-32 sm:pt-40 lg:min-h-[780px] lg:grid-cols-[1fr_auto] lg:gap-20 lg:pb-28">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-4 pb-24 pt-32 sm:pt-40 lg:min-h-[700px] lg:grid-cols-[1fr_auto] lg:gap-16 lg:px-8 lg:pb-20 lg:pt-32">
         <div>
           <motion.p {...apare(0)} className="flex items-center gap-2.5 text-[13.5px] font-medium text-[#F3EFE6]/70">
             <span className="relative flex h-2 w-2">
@@ -250,7 +251,7 @@ export function Hero({ numarTerenuri = 0 }: { numarTerenuri?: number }) {
       </div>
 
       <div className="relative border-t border-[#F3EFE6]/10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row lg:px-8 sm:items-center sm:justify-between">
           <p className="text-[15px] text-[#F3EFE6]/55">
             <span className="font-display text-[19px] italic text-[#F3EFE6]">Ai un teren?</span>{" "}
             Primește rezervări online, cu calendar și confirmare automată.

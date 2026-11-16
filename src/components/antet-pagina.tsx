@@ -2,6 +2,14 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 /**
+ * Pe calculator, blocurile verzi de sus nu mai țin toată lățimea: un card cu
+ * margini, centrat, lat de cel mult 1216px (conținutul, plus o margine), care începe la 12px de marginea de
+ * sus (bara de navigare rămâne în el).
+ */
+export const CADRU_VERDE =
+  "lg:mx-[max(1rem,calc((100%_-_1216px)/2))] lg:-mt-[3.25rem] lg:rounded-[40px]";
+
+/**
  * Banda verde de sus a paginilor, în stilul primei pagini: etichetă mică,
  * titlu mare cu un accent în serif italic (semnătura Scorer) și o descriere.
  */
@@ -21,10 +29,12 @@ export function AntetPagina({
   return (
     // Urcă sub bara de sus (care devine transparentă) și se termină cu colțuri
     // rotunjite, ca banda din aplicație: pe telefon, site-ul și aplicația arată la fel.
-    <section className="relative -mt-16 overflow-hidden rounded-b-[32px] bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_50%,#07160F_100%)] text-[#F3EFE6] shadow-[0_24px_60px_-30px_rgba(7,22,15,0.65)] sm:rounded-b-[48px]">
+    // Pe ecran lat devine un card încadrat și centrat (CADRU_VERDE), nu o bandă
+    // pe toată lățimea cu gol în dreapta.
+    <section className={`relative -mt-16 overflow-hidden rounded-b-[32px] bg-[radial-gradient(120%_120%_at_0%_0%,#17543A_0%,#0B2A1C_50%,#07160F_100%)] text-[#F3EFE6] shadow-[0_24px_60px_-30px_rgba(7,22,15,0.65)] sm:rounded-b-[48px] ${CADRU_VERDE}`}>
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[200px] rotate-[-24deg] bg-gradient-to-b from-[#F3EFE6]/[0.12] to-transparent blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -right-16 top-24 h-64 w-64 rounded-full bg-[#7BD389]/10 blur-3xl" />
-      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-28 sm:px-6 sm:pb-14 sm:pt-32 lg:px-8">
+      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-28 sm:px-6 sm:pb-12 sm:pt-28 lg:px-8 lg:pb-10 lg:pt-24">
         <p className="text-[13px] font-medium text-[#F3EFE6]/60">{eticheta}</p>
         <h1 className="mt-3 text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[3.2rem]">
           {titlu}

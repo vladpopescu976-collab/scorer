@@ -43,7 +43,7 @@ export default async function MyBookingsPage() {
       accent="Toate aici."
       descriere="Urmărește cererile, mutările propuse și split the bill-urile tale."
     />
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <div>
         <MyBookingsClient
           bookings={bookings.map((b) => ({

@@ -63,12 +63,15 @@ export default async function FieldDetailPage({ params }: { params: Promise<{ id
       : 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           {field.images.length > 0 ? (
             <div className="grid grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
-              <div className="relative col-span-4 row-span-2 aspect-[16/9] overflow-hidden bg-muted sm:col-span-3">
+              {/* Cu o singură poză, ea ia tot rândul: altfel coloana din dreapta rămânea goală. */}
+              <div
+                className={`relative col-span-4 row-span-2 aspect-[16/9] overflow-hidden bg-muted ${field.images.length > 1 ? "sm:col-span-3" : ""}`}
+              >
                 <FieldImage
                   src={field.images[0]}
                   alt={field.name}
@@ -78,7 +81,10 @@ export default async function FieldDetailPage({ params }: { params: Promise<{ id
                 />
               </div>
               {field.images.slice(1, 3).map((src, i) => (
-                <div key={src} className="relative hidden aspect-square overflow-hidden bg-muted sm:block">
+                <div
+                  key={src}
+                  className={`relative hidden overflow-hidden bg-muted sm:block ${field.images.length === 2 ? "row-span-2" : "aspect-square"}`}
+                >
                   <FieldImage
                     src={src}
                     alt={`${field.name} — poza ${i + 2}`}
