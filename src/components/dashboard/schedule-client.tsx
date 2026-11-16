@@ -264,14 +264,24 @@ export function ScheduleClient({
     return { oraStart: start, ore: Array.from({ length: sfarsit - start }, (_, i) => start + i) };
   }, [coloane, programTeren]);
 
+  // În calendar rămân doar rezervările care chiar ocupă terenul: cele anulate,
+  // refuzate, expirate sau cu split the bill la care nu s-au strâns banii dispar.
+  const rezervariActive = useMemo(
+    () =>
+      bookings.filter(
+        (b) => STATUS_ACTIV.includes(b.status) && !(b.impartire && ["ESUATA", "ANULATA"].includes(b.impartire.stare))
+      ),
+    [bookings]
+  );
+
   const ocupateInVedere = useMemo(() => {
     const zile = new Set(coloane.map((c) => isoDate(c.zi)));
     const terenuri = new Set(coloane.flatMap((c) => c.fieldIds));
     return (
-      bookings.some((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime))) ||
+      rezervariActive.some((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime))) ||
       blockedSlots.some((s) => terenuri.has(s.fieldId) && zile.has(isoDate(s.startTime)))
     );
-  }, [coloane, bookings, blockedSlots]);
+  }, [coloane, rezervariActive, blockedSlots]);
 
   function muta(directie: 1 | -1) {
     const pas = mod === "zi" ? 1 : 7;
@@ -315,11 +325,11 @@ export function ScheduleClient({
     const zile = new Set(coloane.map((c) => isoDate(c.zi)));
     const terenuri = new Set(coloane.flatMap((c) => c.fieldIds));
     const ore = [
-      ...bookings.filter((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime))).map((b) => hourOf(b.startTime)),
+      ...rezervariActive.filter((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime))).map((b) => hourOf(b.startTime)),
       ...blockedSlots.filter((x) => terenuri.has(x.fieldId) && zile.has(isoDate(x.startTime))).map((x) => hourOf(x.startTime)),
     ];
     return ore.length ? Math.min(...ore) : null;
-  }, [coloane, bookings, blockedSlots]);
+  }, [coloane, rezervariActive, blockedSlots]);
   useEffect(() => {
     const el = grila.current;
     if (!el) return;
@@ -611,7 +621,7 @@ export function ScheduleClient({
                 {coloane.map((col) => {
                   const ziCol = isoDate(col.zi);
                   const blocariCol = blockedSlots.filter((s) => col.fieldIds.includes(s.fieldId) && isoDate(s.startTime) === ziCol);
-                  const rezervariCol = bookings.filter((b) => col.fieldIds.includes(b.field.id) && isoDate(b.startTime) === ziCol);
+                  const rezervariCol = rezervariActive.filter((b) => col.fieldIds.includes(b.field.id) && isoDate(b.startTime) === ziCol);
                   const benzi = aranjeazaPeBenzi([
                     ...blocariCol.map((s) => ({ id: s.id, start: hourOf(s.startTime), end: hourOf(s.endTime) })),
                     ...rezervariCol.map((b) => ({ id: b.id, start: hourOf(b.startTime), end: hourOf(b.endTime) })),

@@ -865,7 +865,10 @@ struct CalendarView: View {
         }
 
         for rezervare in rezervari where iduri.contains(rezervare.teren.id) {
+            // Doar ce ocupă terenul: anulările și split the bill-ul la care nu
+            // s-au strâns banii (sau oprit de organizator) dispar din calendar.
             guard rezervare.status == .confirmata || rezervare.status == .inAsteptare,
+                  !["ESUATA", "ANULATA"].contains(rezervare.impartire?.stare ?? ""),
                   let (start, durata) = ceasuri(rezervare.inceput, rezervare.sfarsit)
             else { continue }
             rezultat.append(

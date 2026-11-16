@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { expiraRezervarile } from "@/lib/rezervari-expirate";
+import { expiraImpartirile } from "@/lib/impartire-plata";
 import { ScheduleClient } from "@/components/dashboard/schedule-client";
 
 // Baza Prisma Postgres se suspenda cand e inactiva, iar prima cerere
@@ -17,6 +18,8 @@ export default async function BusinessSchedulePage() {
 
   // Cererile la care nu s-a raspuns pana la ora lor nu mai pot fi confirmate.
   await expiraRezervarile({ field: { ownerId } });
+  // Split the bill cu termenul trecut: rezervarea se anulează și dispare din calendar.
+  await expiraImpartirile();
 
   const [fields, bookings, blockedSlots] = await Promise.all([
     prisma.field.findMany({
