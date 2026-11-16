@@ -36,18 +36,24 @@ const SAPTAMANI = [4, 8, 12, 26, 52];
 export function BlockSlotDialog({
   fields,
   defaultDate,
+  defaultFieldId,
+  defaultOra,
   open,
   onOpenChange,
 }: {
   fields: { id: string; name: string; openingHour: number; closingHour: number }[];
   defaultDate: Date;
+  /** Când s-a apăsat pe o oră liberă din calendar: terenul și ora ei, deja alese. */
+  defaultFieldId?: string;
+  defaultOra?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [fieldId, setFieldId] = useState(fields[0]?.id ?? "");
+  const oraText = (h: number) => `${String(h).padStart(2, "0")}:00`;
+  const [fieldId, setFieldId] = useState(defaultFieldId ?? fields[0]?.id ?? "");
   const [date, setDate] = useState(() => toDateInput(defaultDate));
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const [start, setStart] = useState(defaultOra != null ? oraText(defaultOra) : "");
+  const [end, setEnd] = useState(defaultOra != null ? oraText(defaultOra + 1) : "");
   const [reason, setReason] = useState("");
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");

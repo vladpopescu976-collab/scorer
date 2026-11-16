@@ -1,14 +1,18 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  CalendarCheck2,
   CalendarDays,
   CalendarX,
   Clock3,
+  Coins,
+  Gauge,
+  Hourglass,
   Globe,
   Lock,
   Phone,
@@ -40,7 +44,7 @@ import {
   TOATE,
 } from "@/components/dashboard/selector-sport-teren";
 import type { BookingStatus, SportType } from "@prisma/client";
-import { AntetPanou } from "@/components/antet-pagina";
+import { AntetPanou, CasetaVerde } from "@/components/antet-pagina";
 
 /** Când niciun teren nu are program (n-ar trebui), grila arată 08–23. */
 const ORA_START_IMPLICITA = 8;
@@ -163,6 +167,21 @@ export function ScheduleClient({
   // teren, cu cele șapte zile pe coloane, ca un calendar de perete.
   const [mod, setMod] = useState<"zi" | "saptamana">("zi");
   const [isPending, startTransition] = useTransition();
+  // Ora liberă apăsată în grilă: dialogul de blocare pornește cu ea aleasă.
+  const [blocNou, setBlocNou] = useState<{ fieldId: string; zi: Date; ora: number } | null>(null);
+  const [cheieBloc, setCheieBloc] = useState(0);
+  // Ora de acum, pentru linia roșie din grilă. Doar în browser (nu și pe server),
+  // altfel HTML-ul de pe server n-ar mai corespunde cu cel din browser.
+  const [acum, setAcum] = useState<Date | null>(null);
+  useEffect(() => {
+    const prima = setTimeout(() => setAcum(new Date()), 0);
+    const ceas = setInterval(() => setAcum(new Date()), 60_000);
+    return () => {
+      clearTimeout(prima);
+      clearInterval(ceas);
+    };
+  }, []);
+  const grila = useRef<HTMLDivElement>(null);
 
   // Ce ocupă efectiv terenul: rezervările active plus orele blocate manual.
   const heatIntervals = useMemo(
@@ -253,6 +272,79 @@ export function ScheduleClient({
     const pas = mod === "zi" ? 1 : 7;
     setSelectedDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + directie * pas));
   }
+
+  function deschideBlocare(nou: { fieldId: string; zi: Date; ora: number } | null) {
+    setBlocNou(nou);
+    setCheieBloc((k) => k + 1);
+    setBlockOpen(true);
+  }
+
+  /** Cifrele perioadei afișate (ziua sau săptămâna), pe terenele afișate. */
+  const statistici = useMemo(() => {
+    const zile = new Set(coloane.map((c) => isoDate(c.zi)));
+    const terenuri = new Set(coloane.flatMap((c) => c.fieldIds));
+    const durata = (a: Date, b: Date) => Math.max(0, (b.getTime() - a.getTime()) / 3_600_000);
+    const dinVedere = bookings.filter((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime)));
+    const active = dinVedere.filter((b) => STATUS_ACTIV.includes(b.status));
+    const oreRezervate = active.reduce((t, b) => t + durata(b.startTime, b.endTime), 0);
+    const oreBlocate = blockedSlots
+      .filter((x) => terenuri.has(x.fieldId) && zile.has(isoDate(x.startTime)))
+      .reduce((t, x) => t + durata(x.startTime, x.endTime), 0);
+    const capacitate =
+      [...terenuri].reduce((t, id) => {
+        const p = programTeren.get(id);
+        return t + (p ? Math.max(0, p.pana - p.de) : 0);
+      }, 0) * zile.size;
+    return {
+      rezervari: active.length,
+      incasari: active.filter((b) => b.status === "CONFIRMED").reduce((t, b) => t + b.totalPrice, 0),
+      deConfirmat: dinVedere.filter((b) => b.status === "PENDING").length,
+      ocupare: capacitate > 0 ? Math.min(100, Math.round(((oreRezervate + oreBlocate) / capacitate) * 100)) : 0,
+    };
+  }, [coloane, bookings, blockedSlots, programTeren]);
+
+  // La deschidere și la schimbarea zilei: grila se derulează singură la ora de
+  // acum (dacă e azi în vedere), altfel la prima oră ocupată.
+  const esteAzInVedere = !!acum && coloane.some((c) => isoDate(c.zi) === isoDate(acum));
+  const primaOraOcupata = useMemo(() => {
+    const zile = new Set(coloane.map((c) => isoDate(c.zi)));
+    const terenuri = new Set(coloane.flatMap((c) => c.fieldIds));
+    const ore = [
+      ...bookings.filter((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime))).map((b) => hourOf(b.startTime)),
+      ...blockedSlots.filter((x) => terenuri.has(x.fieldId) && zile.has(isoDate(x.startTime))).map((x) => hourOf(x.startTime)),
+    ];
+    return ore.length ? Math.min(...ore) : null;
+  }, [coloane, bookings, blockedSlots]);
+  useEffect(() => {
+    const el = grila.current;
+    if (!el) return;
+    const tinta = esteAzInVedere && acum ? hourOf(acum) - 1 : (primaOraOcupata ?? oraStart) - 0.5;
+    el.scrollTo({ top: Math.max(0, (tinta - oraStart) * HOUR_HEIGHT), behavior: "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- doar la schimbarea vederii, nu la fiecare minut
+  }, [selectedDate, mod, oraStart, esteAzInVedere, primaOraOcupata]);
+
+  // Scurtături: ← → ziua sau săptămâna, T azi, Z / S modul. Nu când scrii
+  // într-un câmp sau e deschisă o fereastră.
+  const ferestreDeschise = !!selected || blockOpen || !!rescheduling || !!editingSlot || pickerOpen;
+  useEffect(() => {
+    function laTasta(e: KeyboardEvent) {
+      if (ferestreDeschise || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tinta = e.target instanceof Element ? e.target : null;
+      if (tinta?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      const tasta = e.key.toLowerCase();
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setSelectedDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (mod === "zi" ? 1 : 7)));
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setSelectedDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + (mod === "zi" ? 1 : 7)));
+      } else if (tasta === "t") setSelectedDate(new Date());
+      else if (tasta === "z") setMod("zi");
+      else if (tasta === "s") setMod("saptamana");
+    }
+    window.addEventListener("keydown", laTasta);
+    return () => window.removeEventListener("keydown", laTasta);
+  }, [ferestreDeschise, mod]);
 
   function removeBlock(id: string) {
     startTransition(async () => {
@@ -382,7 +474,7 @@ export function ScheduleClient({
             {fields.length > 0 && (
               <button
                 type="button"
-                onClick={() => setBlockOpen(true)}
+                onClick={() => deschideBlocare(null)}
                 className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#F3EFE6] px-3.5 py-2 text-[12.5px] font-semibold text-[#0B2A1C] hover:bg-white"
               >
                 <Plus className="h-4 w-4" />
@@ -392,6 +484,13 @@ export function ScheduleClient({
           </div>
         }
       >
+        {/* Cifrele perioadei afișate, ca pe ansamblu. */}
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <CasetaVerde icon={CalendarCheck2} valoare={String(statistici.rezervari)} eticheta={mod === "zi" ? "Rezervări în zi" : "Rezervări în săptămână"} />
+          <CasetaVerde icon={Gauge} valoare={`${statistici.ocupare}%`} eticheta="Ocupare din program" />
+          <CasetaVerde icon={Coins} valoare={`${statistici.incasari.toLocaleString("ro-RO")} RON`} eticheta="Încasări confirmate" />
+          <CasetaVerde icon={Hourglass} valoare={String(statistici.deConfirmat)} eticheta="De confirmat" atentie={statistici.deConfirmat > 0} />
+        </div>
         {/* Pe verde, ca în aplicație: comutatorul Zi / Săptămână, la mijloc.
             Pe săptămână se vede un teren: cel ales mai jos, la „Teren”. */}
         <div className="flex justify-center">
@@ -432,13 +531,23 @@ export function ScheduleClient({
         <>
           <Legenda />
 
-          <div className="overflow-x-auto rounded-2xl border bg-background shadow-sm">
+          <p className="hidden text-center text-[11.5px] text-muted-foreground/80 md:block">
+            Apasă pe o oră liberă ca s-o ocupi · <Kbd>←</Kbd> <Kbd>→</Kbd> {mod === "zi" ? "ziua" : "săptămâna"} · <Kbd>T</Kbd> azi ·{" "}
+            <Kbd>Z</Kbd> / <Kbd>S</Kbd> zi sau săptămână
+          </p>
+
+          {/* Grila se derulează în ea însăși: capul cu terenele/zilele și coloana
+              orelor rămân pe loc, oricât ai derula. */}
+          <div
+            ref={grila}
+            className="max-h-[min(72vh,780px)] overflow-auto overscroll-contain rounded-2xl border bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04),0_14px_34px_-14px_rgba(0,0,0,0.12)]"
+          >
             <div style={{ minWidth: mod === "zi" ? 120 + coloane.length * 180 : 56 + 7 * 76 }}>
               <div
-                className="sticky top-0 z-20 grid border-b bg-background"
+                className="sticky top-0 z-30 grid border-b bg-background/95 backdrop-blur"
                 style={{ gridTemplateColumns: `56px repeat(${coloane.length}, 1fr)` }}
               >
-                <div />
+                <div className="sticky left-0 z-10 bg-background" />
                 {coloane.map((c) =>
                   mod === "zi" ? (
                     <div key={c.cheie} className="border-l px-3 py-3">
@@ -475,7 +584,15 @@ export function ScheduleClient({
               </div>
 
               <div className="relative grid" style={{ gridTemplateColumns: `56px repeat(${coloane.length}, 1fr)` }}>
-                <div className="relative">
+                <div className="sticky left-0 z-20 border-r bg-background">
+                  {acum && esteAzInVedere && hourOf(acum) >= oraStart && hourOf(acum) < oraStart + ore.length && (
+                    <span
+                      className="absolute right-1 z-10 -translate-y-1/2 rounded-full bg-rose-500 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white tabular-nums"
+                      style={{ top: (hourOf(acum) - oraStart) * HOUR_HEIGHT }}
+                    >
+                      {fmtHour(hourOf(acum))}
+                    </span>
+                  )}
                   {ore.map((h) => (
                     <div key={h} style={{ height: HOUR_HEIGHT }} className="flex items-start justify-end border-b pr-2 pt-1.5">
                       {/* Eticheta stă în rând, nu deasupra lui: prima oră nu mai e tăiată de antet. */}
@@ -504,21 +621,51 @@ export function ScheduleClient({
                   <div key={col.cheie} className={`relative border-l ${col.azi ? "bg-primary/[0.03]" : ""}`}>
                     {ore.map((h) => {
                       // Închis doar dacă niciun teren din coloană nu e deschis la ora asta.
-                      const inchis = col.fieldIds.every((id) => {
+                      const deschise = col.fieldIds.filter((id) => {
                         const program = programTeren.get(id);
-                        return !!program && (h < program.de || h >= program.pana);
+                        return !program || (h >= program.de && h < program.pana);
                       });
+                      if (deschise.length === 0) {
+                        return (
+                          <div
+                            key={h}
+                            style={{ height: HOUR_HEIGHT }}
+                            className="flex items-center justify-center border-b bg-neutral-200/60"
+                            title="În afara programului"
+                          >
+                            <span className="text-[10.5px] font-medium text-muted-foreground/70">Închis</span>
+                          </div>
+                        );
+                      }
+                      // Ora liberă: la trecerea mouse-ului apare „+ 14:00”, iar
+                      // apăsarea deschide blocarea cu terenul și ora deja alese.
                       return (
-                        <div
+                        <button
                           key={h}
+                          type="button"
                           style={{ height: HOUR_HEIGHT }}
-                          className={`flex items-center justify-center border-b ${inchis ? "bg-neutral-200/60" : ""}`}
-                          title={inchis ? "În afara programului" : undefined}
+                          onClick={() => deschideBlocare({ fieldId: deschise[0], zi: col.zi, ora: h })}
+                          className="group/ora flex w-full items-center justify-center border-b transition-colors hover:bg-primary/[0.06] focus-visible:bg-primary/[0.08] focus-visible:outline-none"
+                          aria-label={`Ocupă ora ${fmtHour(h)}`}
                         >
-                          {inchis && <span className="text-[10.5px] font-medium text-muted-foreground/70">Închis</span>}
-                        </div>
+                          <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary opacity-0 transition-opacity group-hover/ora:opacity-100 group-focus-visible/ora:opacity-100">
+                            <Plus className="h-3 w-3" />
+                            {fmtHour(h)}
+                          </span>
+                        </button>
                       );
                     })}
+
+                    {/* Linia de acum, peste ziua de azi. */}
+                    {acum && isoDate(col.zi) === isoDate(acum) && hourOf(acum) >= oraStart && hourOf(acum) < oraStart + ore.length && (
+                      <div
+                        className="pointer-events-none absolute inset-x-0 z-[15] flex items-center"
+                        style={{ top: (hourOf(acum) - oraStart) * HOUR_HEIGHT }}
+                      >
+                        <span className="-ml-1 h-2 w-2 shrink-0 rounded-full bg-rose-500" />
+                        <span className="h-[2px] flex-1 bg-rose-500/80" />
+                      </div>
+                    )}
 
                     {blocariCol.map((s) => {
                         const fel = felBlocare(s.clientName);
@@ -543,7 +690,7 @@ export function ScheduleClient({
                             whileHover={{ scale: 1.015 }}
                             style={{ top, height, ...pozitie(s.id) }}
                             title="Deschide intervalul ca să-i schimbi ora"
-                            className={`absolute z-10 flex flex-col items-start overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left shadow-sm ${stil.fundal} ${stil.margine} ${stil.text}`}
+                            className={`absolute z-10 flex flex-col items-start overflow-hidden rounded-xl border-l-[3px] px-2 py-1.5 text-left shadow-sm transition-shadow hover:z-20 hover:shadow-lg ${stil.fundal} ${stil.margine} ${stil.text}`}
                           >
                             <span className="flex w-full items-center gap-1 truncate text-[11.5px] font-semibold leading-tight">
                               <Icoana className="h-3 w-3 shrink-0" />
@@ -590,7 +737,7 @@ export function ScheduleClient({
                                   b.status === "PENDING" ? HASURA_IN_ASTEPTARE : undefined,
                               }}
                               title="Deschide rezervarea ca să-i schimbi ora"
-                              className={`absolute z-10 flex flex-col items-start overflow-hidden rounded-lg border-l-[3px] px-2 py-1.5 text-left shadow-sm ${stil.fundal} ${stil.margine} ${stil.text}`}
+                              className={`absolute z-10 flex flex-col items-start overflow-hidden rounded-xl border-l-[3px] px-2 py-1.5 text-left shadow-sm transition-shadow hover:z-20 hover:shadow-lg ${stil.fundal} ${stil.margine} ${stil.text}`}
                             >
                               <span className="flex w-full items-center gap-1 truncate text-[11.5px] font-semibold leading-tight">
                                 {b.status === "PENDING" ? (
@@ -602,6 +749,11 @@ export function ScheduleClient({
                               </span>
                               {maiMulteTerenuri && (
                                 <span className="truncate text-[10px] font-medium leading-tight opacity-75">{b.field.name}</span>
+                              )}
+                              {height >= 48 && (
+                                <span className="truncate text-[10.5px] font-semibold leading-tight opacity-80 tabular-nums">
+                                  {b.totalPrice.toFixed(0)} RON
+                                </span>
                               )}
                               <span className="mt-auto truncate font-mono text-[10.5px] leading-tight opacity-80 tabular-nums">
                                 {fmtHour(start)}–{fmtHour(end)}
@@ -779,8 +931,11 @@ export function ScheduleClient({
 
       {fields.length > 0 && (
         <BlockSlotDialog
+          key={cheieBloc}
           fields={fields}
-          defaultDate={selectedDate}
+          defaultDate={blocNou?.zi ?? selectedDate}
+          defaultFieldId={blocNou?.fieldId}
+          defaultOra={blocNou?.ora}
           open={blockOpen}
           onOpenChange={setBlockOpen}
         />
@@ -831,5 +986,14 @@ function EtichetaFel({ fel }: { fel: FelInterval }) {
       <Icoana className="h-3 w-3" />
       {stil.eticheta}
     </span>
+  );
+}
+
+/** O tastă, pentru rândul cu scurtături de sub legendă. */
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-background px-1 font-sans text-[10.5px] font-semibold text-foreground shadow-[0_1px_0_rgba(0,0,0,0.08)]">
+      {children}
+    </kbd>
   );
 }
