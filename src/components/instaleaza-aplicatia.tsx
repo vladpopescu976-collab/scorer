@@ -20,7 +20,19 @@ export function InstaleazaAplicatia({ peHero, compact = false }: { peHero: boole
   const [ajutor, setAjutor] = useState(false);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) {
+      if (process.env.NODE_ENV === "production") {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      } else {
+        // În dezvoltare, fișierele din /_next/static/ își păstrează numele între
+        // versiuni, iar service worker-ul le-ar servi vechi din cache: browserul
+        // ar rula cod vechi peste HTML nou (eroare de hidratare). Îl scoatem.
+        navigator.serviceWorker.getRegistrations().then((inregistrari) => {
+          inregistrari.forEach((r) => r.unregister());
+        });
+        if ("caches" in window) caches.keys().then((chei) => chei.forEach((k) => caches.delete(k)));
+      }
+    }
     const media = window.matchMedia("(display-mode: standalone)");
     const verifica = () => setInstalata(media.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
     verifica();

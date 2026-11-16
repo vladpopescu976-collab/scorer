@@ -1,7 +1,7 @@
 // Scorer: service worker minimal. Face site-ul instalabil ca aplicație și
 // arată o pagină simplă când nu e internet. Nu păstrează date personale:
 // paginile vin mereu de pe server, cache-ul e doar pentru fișierele statice.
-const CACHE = "scorer-v1";
+const CACHE = "scorer-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (event) => {
   if (cerere.method !== "GET") return;
   const url = new URL(cerere.url);
   if (url.origin !== self.location.origin) return;
+  // Pe calculatorul de dezvoltare nu păstrăm nimic: fișierele se schimbă fără să-și schimbe numele.
+  if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return;
 
   // Paginile: mereu de pe server; fără internet, pagina „offline”.
   if (cerere.mode === "navigate") {
