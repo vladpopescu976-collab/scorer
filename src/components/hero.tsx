@@ -124,7 +124,7 @@ export function Hero({ numarTerenuri = 0 }: { numarTerenuri?: number }) {
         mx.set(0);
         my.set(0);
       }}
-      className="relative -mt-16 overflow-hidden bg-[#07160F] text-[#F3EFE6]"
+      className="relative -mt-16 overflow-hidden rounded-b-[32px] bg-[#07160F] text-[#F3EFE6] shadow-[0_24px_60px_-30px_rgba(7,22,15,0.65)] sm:rounded-b-[48px]"
     >
       {/* Fundal: stadion seara. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
