@@ -42,10 +42,10 @@ import {
 import type { BookingStatus, SportType } from "@prisma/client";
 import { AntetPanou } from "@/components/antet-pagina";
 
-const START_HOUR = 8;
-const END_HOUR = 23;
+/** Când niciun teren nu are program (n-ar trebui), grila arată 08–23. */
+const ORA_START_IMPLICITA = 8;
+const ORA_SFARSIT_IMPLICITA = 23;
 const HOUR_HEIGHT = 56;
-const HOURS = Array.from({ length: END_HOUR - START_HOUR }, (_, i) => START_HOUR + i);
 
 /** Rezervările care nu mai ocupă terenul se desenează stinse, nu colorate. */
 const STATUS_ACTIV: BookingStatus[] = ["PENDING", "CONFIRMED", "RESCHEDULE_PROPOSED"];
@@ -194,6 +194,22 @@ export function ScheduleClient({
       azi: isoDate(z) === azi,
     }));
   }, [mod, fields, selectedDate, terenSaptamana, zileSaptamana]);
+
+  // Grila arată exact programul setat la terene (deschidere–închidere), nu
+  // ore fixe: de la cea mai devreme deschidere până la cea mai târzie închidere
+  // dintre terenele afișate. Orele în care un teren e închis se hașurează.
+  const programTeren = useMemo(
+    () => new Map(toateTerenurile.map((f) => [f.id, { de: f.openingHour, pana: f.closingHour }])),
+    [toateTerenurile]
+  );
+  const { oraStart, ore } = useMemo(() => {
+    const programe = [...new Set(coloane.map((c) => c.fieldId))]
+      .map((id) => programTeren.get(id))
+      .filter((p): p is { de: number; pana: number } => !!p && p.pana > p.de);
+    const start = programe.length ? Math.min(...programe.map((p) => p.de)) : ORA_START_IMPLICITA;
+    const sfarsit = programe.length ? Math.max(...programe.map((p) => p.pana)) : ORA_SFARSIT_IMPLICITA;
+    return { oraStart: start, ore: Array.from({ length: sfarsit - start }, (_, i) => start + i) };
+  }, [coloane, programTeren]);
 
   const ocupateInVedere = useMemo(() => {
     const zile = new Set(coloane.map((c) => isoDate(c.zi)));
@@ -430,9 +446,10 @@ export function ScheduleClient({
 
               <div className="relative grid" style={{ gridTemplateColumns: `56px repeat(${coloane.length}, 1fr)` }}>
                 <div className="relative">
-                  {HOURS.map((h) => (
-                    <div key={h} style={{ height: HOUR_HEIGHT }} className="flex items-start justify-end border-b pr-2">
-                      <span className="-mt-2 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                  {ore.map((h) => (
+                    <div key={h} style={{ height: HOUR_HEIGHT }} className="flex items-start justify-end border-b pr-2 pt-1.5">
+                      {/* Eticheta stă în rând, nu deasupra lui: prima oră nu mai e tăiată de antet. */}
+                      <span className="font-mono text-[11.5px] font-medium text-foreground/70 tabular-nums">
                         {String(h).padStart(2, "0")}:00
                       </span>
                     </div>
@@ -441,9 +458,20 @@ export function ScheduleClient({
 
                 {coloane.map((col) => (
                   <div key={col.cheie} className={`relative border-l ${col.azi ? "bg-primary/[0.03]" : ""}`}>
-                    {HOURS.map((h) => (
-                      <div key={h} style={{ height: HOUR_HEIGHT }} className="border-b" />
-                    ))}
+                    {ore.map((h) => {
+                      const program = programTeren.get(col.fieldId);
+                      const inchis = !!program && (h < program.de || h >= program.pana);
+                      return (
+                        <div
+                          key={h}
+                          style={{ height: HOUR_HEIGHT }}
+                          className={`flex items-center justify-center border-b ${inchis ? "bg-neutral-200/60" : ""}`}
+                          title={inchis ? "În afara programului" : undefined}
+                        >
+                          {inchis && <span className="text-[10.5px] font-medium text-muted-foreground/70">Închis</span>}
+                        </div>
+                      );
+                    })}
 
                     {blockedSlots
                       .filter((s) => s.fieldId === col.fieldId && isoDate(s.startTime) === isoDate(col.zi))
@@ -453,7 +481,7 @@ export function ScheduleClient({
                         const Icoana = ICOANA_FEL[fel];
                         const start = hourOf(s.startTime);
                         const end = hourOf(s.endTime);
-                        const top = (start - START_HOUR) * HOUR_HEIGHT;
+                        const top = (start - oraStart) * HOUR_HEIGHT;
                         const height = Math.max((end - start) * HOUR_HEIGHT - 4, 30);
                         return (
                           <motion.button
@@ -495,7 +523,7 @@ export function ScheduleClient({
                           const stil = activa ? FEL_INTERVAL.site : STIL_INACTIV;
                           const start = hourOf(b.startTime);
                           const end = hourOf(b.endTime);
-                          const top = (start - START_HOUR) * HOUR_HEIGHT;
+                          const top = (start - oraStart) * HOUR_HEIGHT;
                           const height = Math.max((end - start) * HOUR_HEIGHT - 4, 30);
                           return (
                             <motion.button
@@ -733,6 +761,10 @@ function Legenda() {
         />
         <Clock3 className="h-3 w-3" />
         În așteptarea răspunsului tău
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
+        Închis (în afara programului)
       </span>
     </div>
   );
