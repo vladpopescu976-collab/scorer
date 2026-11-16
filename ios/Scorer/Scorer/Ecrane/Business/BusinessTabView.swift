@@ -108,8 +108,8 @@ struct AnsambluView: View {
         }
         .foregroundStyle(Tema.creta)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 2)
-        .padding(.bottom, 22)
+        .padding(.top, -URCARE_ANTET)
+        .padding(.bottom, 18)
         .background { FundalVerde() }
     }
 

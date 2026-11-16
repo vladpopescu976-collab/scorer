@@ -111,8 +111,8 @@ struct AlteleBusinessView: View {
         }
         .foregroundStyle(Tema.creta)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
-        .padding(.bottom, 22)
+        .padding(.top, -URCARE_ANTET + 4)
+        .padding(.bottom, 18)
         .background { FundalVerde() }
     }
 

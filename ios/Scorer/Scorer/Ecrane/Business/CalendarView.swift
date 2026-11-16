@@ -147,8 +147,8 @@ struct CalendarView: View {
             if mod == .zi { selectorZile } else { navigatorSaptamana }
         }
         .foregroundStyle(Tema.creta)
-        .padding(.top, 2)
-        .padding(.bottom, 16)
+        .padding(.top, -URCARE_ANTET)
+        .padding(.bottom, 14)
         .background { FundalVerde() }
     }
 

@@ -336,46 +336,54 @@ struct FundalVerde: View {
 /// Antetul verde al ecranelor: etichetă mică, titlu mare cu accent în serif
 /// italic (semnătura Scorer). Se pune cu `.safeAreaInset(edge: .top)`, deci
 /// stă fix sus, iar conținutul se derulează pe dedesubt.
+/// Cât urcă antetul verde în rândul barei de sus: titlul ajunge pe linie cu
+/// butoanele din bară (poza de profil, filtrul), fără un rând gol deasupra.
+let URCARE_ANTET: CGFloat = 60
+
 struct AntetEcran<Extra: View>: View {
     let eticheta: String
     let titlu: String
     var accent: String?
+    /// Fals pe ecranele deschise peste altele: acolo bara are butonul „înapoi”
+    /// în stânga, iar titlul ar intra peste el.
+    var urca: Bool = true
     @ViewBuilder var extra: () -> Extra
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(eticheta)
-                    .font(.footnote.weight(.medium))
+                    .font(.caption.weight(.medium))
                     .opacity(0.6)
-                (Text(titlu).font(.system(size: 30, weight: .semibold))
-                 + Text(accent.map { " " + $0 } ?? "").font(.system(size: 28, weight: .regular, design: .serif).italic()).foregroundStyle(Color(red: 0.95, green: 0.94, blue: 0.90).opacity(0.6)))
-                    .tracking(-0.6)
+                (Text(titlu).font(.system(size: 25, weight: .semibold))
+                 + Text(accent.map { " " + $0 } ?? "").font(.system(size: 23, weight: .regular, design: .serif).italic()).foregroundStyle(Color(red: 0.95, green: 0.94, blue: 0.90).opacity(0.6)))
+                    .tracking(-0.5)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 20)
+            .padding(.leading, 20)
+            // Loc liber în dreapta pentru butoanele din bară, pe același rând.
+            .padding(.trailing, urca ? 64 : 20)
             extra()
         }
         .foregroundStyle(Color(red: 0.95, green: 0.94, blue: 0.90))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 2)
-        .padding(.bottom, 22)
+        .padding(.top, urca ? -URCARE_ANTET : 2)
+        .padding(.bottom, 16)
         .background { FundalVerde() }
     }
 }
 
 extension AntetEcran where Extra == EmptyView {
-    init(eticheta: String, titlu: String, accent: String? = nil) {
-        self.init(eticheta: eticheta, titlu: titlu, accent: accent) { EmptyView() }
+    init(eticheta: String, titlu: String, accent: String? = nil, urca: Bool = true) {
+        self.init(eticheta: eticheta, titlu: titlu, accent: accent, urca: urca) { EmptyView() }
     }
 }
 
 extension View {
     /// Antetul verde fix sus, cu bara de navigare transparentă și ceasul alb.
     func antetVerde(_ eticheta: String, titlu: String, accent: String? = nil) -> some View {
-        self.safeAreaInset(edge: .top, spacing: 12) { AntetEcran(eticheta: eticheta, titlu: titlu, accent: accent) }
-            .faraTitluSus()
+        modifier(AntetVerde(eticheta: eticheta, titlu: titlu, accent: accent))
     }
 
     /// Pe ecranele cu antet verde, bara de sus e transparentă, fără titlu (îl
@@ -385,6 +393,22 @@ extension View {
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .modifier(FaraUmbraSus())
+    }
+}
+
+/// Antetul verde fix sus. Pe un ecran deschis peste altul (cu „înapoi”), nu urcă în bară.
+private struct AntetVerde: ViewModifier {
+    let eticheta: String
+    let titlu: String
+    let accent: String?
+    @Environment(\.isPresented) private var deschisPesteAltul
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 12) {
+                AntetEcran(eticheta: eticheta, titlu: titlu, accent: accent, urca: !deschisPesteAltul)
+            }
+            .faraTitluSus()
     }
 }
 

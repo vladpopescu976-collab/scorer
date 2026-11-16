@@ -110,7 +110,7 @@ struct CautaTerenuriView: View {
         .foregroundStyle(Tema.creta)
         // Titlul urcă în rândul barei de sus, pe linie cu poza de profil:
         // altfel rămânea un rând gol între bară și titlu.
-        .padding(.top, -60)
+        .padding(.top, -URCARE_ANTET)
         .padding(.bottom, 12)
         .background { FundalVerde() }
     }
