@@ -115,6 +115,32 @@ function aranjeazaPeBenzi(intervale: { id: string; start: number; end: number }[
   return rezultat;
 }
 
+/**
+ * Terenele, mereu în aceeași ordine: după nume, cu numerele comparate ca
+ * numere („Teren 5+1” înaintea lui „Teren 7+1”, „Teren 2” înaintea lui „Teren 10”).
+ * Altfel ordinea venea din baza de date și același teren sărea dintr-o parte în alta.
+ */
+function ordoneazaTerenuri<T extends { name: string }>(terenuri: T[]): T[] {
+  return [...terenuri].sort((a, b) => a.name.localeCompare(b.name, "ro", { numeric: true }));
+}
+
+/** „Juniorul BT — Teren 7+1” devine „Teren 7+1”: baza e aceeași pe toate coloanele. */
+function numeColoana(nume: string) {
+  const parte = nume.split(" — ").pop()?.trim();
+  return parte || nume;
+}
+
+/** Pentru coloanele înguste: „Teren 7+1” devine „7+1”. */
+function numeColoanaScurt(nume: string) {
+  const coloana = numeColoana(nume);
+  return coloana.replace(/^teren\s+/i, "") || coloana;
+}
+
+/** Coloanele terenurilor alternează nuanța, ca să se despartă dintr-o privire. */
+function nuantaColoana(index: number) {
+  return index % 2 === 1 ? "bg-primary/[0.045]" : "";
+}
+
 function fmtHour(h: number) {
   const hour = Math.floor(h);
   const min = Math.round((h - hour) * 60);
@@ -205,7 +231,7 @@ export function ScheduleClient({
 
   // Ce se desenează efectiv în orar, după alegerea din selectoare.
   const fields = useMemo(
-    () => filtreazaTerenuri(toateTerenurile, sportAles, terenAles),
+    () => ordoneazaTerenuri(filtreazaTerenuri(toateTerenurile, sportAles, terenAles)),
     [toateTerenurile, sportAles, terenAles]
   );
 
@@ -225,7 +251,8 @@ export function ScheduleClient({
   const coloane = useMemo(() => {
     const azi = isoDate(new Date());
     if (mod === "zi") {
-      return fields.map((f) => ({
+      return fields.map((f, index) => ({
+        index,
         cheie: f.id,
         titlu: f.name,
         sub: sportMeta[f.sportType as SportType]?.label ?? f.sportType,
@@ -239,6 +266,7 @@ export function ScheduleClient({
     const toate = fields.map((f) => f.id);
     const ziFmt = new Intl.DateTimeFormat("ro-RO", { weekday: "short" });
     return zileSaptamana.map((z) => ({
+      index: 0,
       cheie: z.toDateString(),
       titlu: ziFmt.format(z).replace(".", ""),
       sub: String(z.getDate()),
@@ -557,7 +585,7 @@ export function ScheduleClient({
             ref={grila}
             className="max-h-[min(72vh,780px)] overflow-auto overscroll-contain rounded-2xl border bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04),0_14px_34px_-14px_rgba(0,0,0,0.12)]"
           >
-            <div style={{ minWidth: mod === "zi" ? 120 + coloane.length * 180 : 56 + 7 * 76 }}>
+            <div style={{ minWidth: mod === "zi" ? 120 + coloane.length * 180 : 56 + 7 * Math.max(76, fields.length * 46) }}>
               <div
                 className="sticky top-0 z-30 grid border-b bg-background/95 backdrop-blur"
                 style={{ gridTemplateColumns: `56px repeat(${coloane.length}, 1fr)` }}
@@ -565,21 +593,21 @@ export function ScheduleClient({
                 <div className="sticky left-0 z-10 bg-background" />
                 {coloane.map((c) =>
                   mod === "zi" ? (
-                    <div key={c.cheie} className="border-l px-3 py-3">
+                    <div key={c.cheie} className={`border-l px-3 py-3 ${nuantaColoana(c.index)}`}>
                       <p className="truncate text-[12px] font-semibold">{c.titlu}</p>
                       <p className="truncate text-[10.5px] text-muted-foreground">{c.sub}</p>
                     </div>
                   ) : (
-                    // Apăsarea pe o zi o deschide pe toată pagina, cu toate terenurile.
+                    <div key={c.cheie} className="flex flex-col border-l">
+                    {/* Apăsarea pe o zi o deschide pe toată pagina, cu toate terenurile. */}
                     <button
-                      key={c.cheie}
                       type="button"
                       title="Vezi ziua"
                       onClick={() => {
                         setSelectedDate(c.zi);
                         setMod("zi");
                       }}
-                      className={`flex flex-col items-center border-l py-2.5 transition-colors hover:bg-muted/60 ${c.azi ? "bg-primary/[0.06]" : ""}`}
+                      className={`flex flex-col items-center py-2.5 transition-colors hover:bg-muted/60 ${c.azi ? "bg-primary/[0.06]" : ""}`}
                     >
                       <span
                         className={`text-[10.5px] font-semibold uppercase tracking-[0.08em] ${c.azi ? "text-primary" : "text-muted-foreground"}`}
@@ -594,6 +622,23 @@ export function ScheduleClient({
                         {c.sub}
                       </span>
                     </button>
+                    {/* Sub fiecare zi, terenul din fiecare coloană, în aceeași ordine
+                        și cu aceeași nuanță ca dedesubt. */}
+                    {fields.length > 1 && (
+                      <div className="grid border-t" style={{ gridTemplateColumns: `repeat(${fields.length}, 1fr)` }}>
+                        {fields.map((f, i) => (
+                          <span
+                            key={f.id}
+                            title={f.name}
+                            className={`truncate px-0.5 py-1 text-center text-[10px] font-semibold text-muted-foreground ${i > 0 ? "border-l border-border/60" : ""} ${nuantaColoana(i)}`}
+                          >
+                            <span className="hidden xl:inline">{numeColoana(f.name)}</span>
+                            <span className="xl:hidden">{numeColoanaScurt(f.name)}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    </div>
                   )
                 )}
               </div>
@@ -622,19 +667,61 @@ export function ScheduleClient({
                   const ziCol = isoDate(col.zi);
                   const blocariCol = blockedSlots.filter((s) => col.fieldIds.includes(s.fieldId) && isoDate(s.startTime) === ziCol);
                   const rezervariCol = rezervariActive.filter((b) => col.fieldIds.includes(b.field.id) && isoDate(b.startTime) === ziCol);
-                  const benzi = aranjeazaPeBenzi([
-                    ...blocariCol.map((s) => ({ id: s.id, start: hourOf(s.startTime), end: hourOf(s.endTime) })),
-                    ...rezervariCol.map((b) => ({ id: b.id, start: hourOf(b.startTime), end: hourOf(b.endTime) })),
-                  ]);
-                  // Lățimea și locul pe orizontală, după bandă.
-                  const pozitie = (id: string) => {
-                    const { banda, benzi: n } = benzi.get(id) ?? { banda: 0, benzi: 1 };
-                    return { left: `calc(${(banda / n) * 100}% + 3px)`, width: `calc(${100 / n}% - 6px)` };
-                  };
                   const maiMulteTerenuri = col.fieldIds.length > 1;
+                  const intervaleCol = [
+                    ...blocariCol.map((s) => ({ id: s.id, fieldId: s.fieldId, start: hourOf(s.startTime), end: hourOf(s.endTime) })),
+                    ...rezervariCol.map((b) => ({ id: b.id, fieldId: b.field.id, start: hourOf(b.startTime), end: hourOf(b.endTime) })),
+                  ];
+                  // Cu mai multe terenuri, fiecare are coloana lui fixă în zi (în
+                  // ordinea de deasupra); în coloana unui teren, intervalele care se
+                  // suprapun stau unul lângă altul, pe benzi.
+                  const benziPeTeren = new Map(
+                    col.fieldIds.map((id) => [id, aranjeazaPeBenzi(intervaleCol.filter((i) => i.fieldId === id))])
+                  );
+                  const nrTerenuri = col.fieldIds.length;
+                  const pozitie = (id: string, fieldId: string) => {
+                    const { banda, benzi: n } = benziPeTeren.get(fieldId)?.get(id) ?? { banda: 0, benzi: 1 };
+                    const coloana = Math.max(0, col.fieldIds.indexOf(fieldId));
+                    const stanga = ((coloana + banda / n) / nrTerenuri) * 100;
+                    const latime = 100 / (nrTerenuri * n);
+                    const margine = maiMulteTerenuri ? 2 : 3;
+                    return { left: `calc(${stanga}% + ${margine}px)`, width: `calc(${latime}% - ${margine * 2}px)` };
+                  };
                   return (
-                  <div key={col.cheie} className={`relative border-l ${col.azi ? "bg-primary/[0.03]" : ""}`}>
-                    {ore.map((h) => {
+                  <div key={col.cheie} className={`relative border-l ${col.azi ? "bg-primary/[0.03]" : ""} ${nuantaColoana(col.index)}`}>
+                    {maiMulteTerenuri && ore.map((h) => (
+                      // O casetă pe teren în fiecare oră: apăsarea ocupă ora
+                      // exact pe terenul coloanei; orele lui închise sunt gri.
+                      <div key={h} style={{ height: HOUR_HEIGHT }} className="flex border-b">
+                        {col.fieldIds.map((id, i) => {
+                          const program = programTeren.get(id);
+                          const deschis = !program || (h >= program.de && h < program.pana);
+                          const separator = i > 0 ? "border-l border-border/50" : "";
+                          if (!deschis) {
+                            return (
+                              <div
+                                key={id}
+                                title={`${numeTeren.get(id) ?? ""} · în afara programului`}
+                                className={`h-full flex-1 bg-neutral-200/60 ${separator}`}
+                              />
+                            );
+                          }
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => deschideBlocare({ fieldId: id, zi: col.zi, ora: h })}
+                              title={`Ocupă ${fmtHour(h)} pe ${numeTeren.get(id) ?? "teren"}`}
+                              aria-label={`Ocupă ora ${fmtHour(h)} pe ${numeTeren.get(id) ?? "teren"}`}
+                              className={`group/ora flex h-full flex-1 items-center justify-center transition-colors hover:bg-primary/[0.08] focus-visible:bg-primary/[0.1] focus-visible:outline-none ${separator} ${nuantaColoana(i)}`}
+                            >
+                              <Plus className="h-3 w-3 text-primary opacity-0 transition-opacity group-hover/ora:opacity-100 group-focus-visible/ora:opacity-100" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                    {!maiMulteTerenuri && ore.map((h) => {
                       // Închis doar dacă niciun teren din coloană nu e deschis la ora asta.
                       const deschise = col.fieldIds.filter((id) => {
                         const program = programTeren.get(id);
@@ -703,7 +790,7 @@ export function ScheduleClient({
                               })
                             }
                             whileHover={{ scale: 1.015 }}
-                            style={{ top, height, ...pozitie(s.id) }}
+                            style={{ top, height, ...pozitie(s.id, s.fieldId) }}
                             title="Deschide intervalul ca să-i schimbi ora"
                             className={`absolute z-10 flex flex-col items-start overflow-hidden rounded-xl border-l-[3px] px-2 py-1.5 text-left shadow-sm transition-shadow hover:z-20 hover:shadow-lg ${stil.fundal} ${stil.margine} ${stil.text}`}
                           >
@@ -712,9 +799,6 @@ export function ScheduleClient({
                               <span className="truncate">{s.clientName || s.reason || "Eveniment privat"}</span>
                               {s.serieId && <CalendarX className="ml-auto h-3 w-3 shrink-0 opacity-60" />}
                             </span>
-                            {maiMulteTerenuri && (
-                              <span className="truncate text-[10px] font-medium leading-tight opacity-75">{numeTeren.get(s.fieldId)}</span>
-                            )}
                             {s.clientPhone && (
                               <span className="truncate text-[10px] leading-tight opacity-75">{s.clientPhone}</span>
                             )}
@@ -750,7 +834,7 @@ export function ScheduleClient({
                               style={{
                                 top,
                                 height,
-                                ...pozitie(b.id),
+                                ...pozitie(b.id, b.field.id),
                               }}
                               title="Deschide rezervarea ca să-i schimbi ora"
                               className={`absolute z-10 flex flex-col items-start overflow-hidden rounded-xl border-l-[3px] px-2 py-1.5 text-left shadow-sm transition-shadow hover:z-20 hover:shadow-lg ${stil.fundal} ${stil.margine} ${stil.text}`}
@@ -765,9 +849,6 @@ export function ScheduleClient({
                                 )}
                                 <span className="truncate">{clientulRezervarii(b).nume}</span>
                               </span>
-                              {maiMulteTerenuri && (
-                                <span className="truncate text-[10px] font-medium leading-tight opacity-75">{b.field.name}</span>
-                              )}
                               {height >= 48 && (
                                 <span className="flex items-center gap-1.5 truncate text-[10.5px] font-semibold leading-tight opacity-80 tabular-nums">
                                   {b.totalPrice.toFixed(0)} RON
