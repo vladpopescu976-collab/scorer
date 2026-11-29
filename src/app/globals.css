@@ -165,8 +165,12 @@
     transform: translateY(12px);
   }
 }
+/* „backwards”, nu „both”: după animație nu rămâne niciun transform pe pagină.
+   Un transform, chiar și unul nul, face ca elementele „fixed” din pagină
+   (ferestrele de detalii, calendarul extins) să se așeze față de pagină, nu
+   față de ecran, și să apară tăiate sau mutate. */
 .intrare-pagina {
-  animation: intrare-pagina 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: intrare-pagina 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Elementele animate cu framer-motion pornesc din server cu opacity:0 și apar

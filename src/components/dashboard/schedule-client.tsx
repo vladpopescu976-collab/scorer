@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
@@ -377,7 +378,7 @@ export function ScheduleClient({
     const tinta = esteAzInVedere && acum ? hourOf(acum) - 1 : (primaOraOcupata ?? oraStart) - 0.5;
     el.scrollTo({ top: Math.max(0, (tinta - oraStart) * HOUR_HEIGHT), behavior: "smooth" });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- doar la schimbarea vederii, nu la fiecare minut
-  }, [selectedDate, mod, oraStart, esteAzInVedere, primaOraOcupata]);
+  }, [selectedDate, mod, oraStart, esteAzInVedere, primaOraOcupata, extins]);
 
   // Scurtături: ← → ziua sau săptămâna, T azi, Z / S modul. Nu când scrii
   // într-un câmp sau e deschisă o fereastră.
@@ -539,6 +540,17 @@ export function ScheduleClient({
                 Blochează ore
               </button>
             )}
+            {fields.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setExtins(true)}
+                title="Calendarul pe tot ecranul (F)"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-3.5 py-2 text-[12.5px] font-semibold text-[#F3EFE6] ring-1 ring-inset ring-white/25 transition-colors hover:bg-white/20"
+              >
+                <Maximize2 className="h-4 w-4" />
+                Extinde calendarul
+              </button>
+            )}
           </div>
         }
       >
@@ -586,18 +598,13 @@ export function ScheduleClient({
           </p>
         </div>
       ) : (
-        <div
-          className={
-            extins
-              ? "fixed inset-0 z-50 flex flex-col gap-2 bg-background p-2 sm:p-3"
-              : "space-y-4"
-          }
-        >
+        <PeTotEcranul activ={extins}>
           {extins ? (
             <BaraExtinsa
               mod={mod}
               setMod={setMod}
               titlu={mod === "zi" ? `${weekdayFmt.format(selectedDate)}, ${longDateFmt.format(selectedDate)}` : `Săptămâna ${intervalSaptamana}`}
+              titluScurt={mod === "zi" ? `${weekdayFmt.format(selectedDate)}, ${shortDateFmt.format(selectedDate)}` : intervalSaptamana}
               data={toDateInput(selectedDate)}
               laData={(valoare) => {
                 const [an, luna, zi] = valoare.split("-").map(Number);
@@ -621,15 +628,15 @@ export function ScheduleClient({
               }
             />
           ) : (
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <div className="flex flex-col items-center gap-3 lg:flex-row lg:justify-between">
               <Legenda />
               <button
                 type="button"
                 onClick={() => setExtins(true)}
                 title="Calendarul pe tot ecranul (F)"
-                className="flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-[12px] font-semibold shadow-sm transition-colors hover:bg-muted"
+                className="flex shrink-0 items-center gap-2 rounded-full bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground shadow-[0_6px_16px_-6px_rgba(22,101,52,0.55)] transition hover:-translate-y-px hover:opacity-95"
               >
-                <Maximize2 className="h-3.5 w-3.5" />
+                <Maximize2 className="h-4 w-4" />
                 Extinde calendarul
               </button>
             </div>
@@ -655,7 +662,18 @@ export function ScheduleClient({
                 className="sticky top-0 z-30 grid border-b bg-background/95 backdrop-blur"
                 style={{ gridTemplateColumns: `56px repeat(${coloane.length}, 1fr)` }}
               >
-                <div className="sticky left-0 z-10 bg-background" />
+                {/* Colțul grilei: extinde sau restrânge calendarul, ca la un video. */}
+                <div className="sticky left-0 z-10 flex items-center justify-center bg-background">
+                  <button
+                    type="button"
+                    onClick={() => setExtins((e) => !e)}
+                    title={extins ? "Restrânge (Esc)" : "Calendarul pe tot ecranul (F)"}
+                    aria-label={extins ? "Restrânge calendarul" : "Extinde calendarul"}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                  >
+                    {extins ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                  </button>
+                </div>
                 {coloane.map((c) =>
                   mod === "zi" ? (
                     <div key={c.cheie} className={`border-l px-3 py-3 ${nuantaColoana(c.index)}`}>
@@ -912,7 +930,10 @@ export function ScheduleClient({
                                 ) : (
                                   <Globe className="h-3 w-3 shrink-0" />
                                 )}
-                                <span className="truncate">{clientulRezervarii(b).nume}</span>
+                                {/* În coloana îngustă a unui teren din săptămână încape doar prenumele. */}
+                                <span className="truncate" title={clientulRezervarii(b).nume}>
+                                  {maiMulteTerenuri ? clientulRezervarii(b).nume.split(" ")[0] : clientulRezervarii(b).nume}
+                                </span>
                               </span>
                               {height >= 48 && (
                                 <span className="flex items-center gap-1.5 truncate text-[10.5px] font-semibold leading-tight opacity-80 tabular-nums">
@@ -938,7 +959,7 @@ export function ScheduleClient({
               </div>
             </div>
           </div>
-        </div>
+        </PeTotEcranul>
       )}
 
       {!ocupateInVedere && fields.length > 0 && (
@@ -1160,6 +1181,24 @@ function EtichetaFel({ fel }: { fel: FelInterval }) {
 }
 
 /**
+ * Calendarul extins stă direct în `body`, peste tot site-ul: pus în pagină,
+ * un părinte animat (cu transform) l-ar fi prins în el în loc de ecran.
+ */
+function PeTotEcranul({ activ, children }: { activ: boolean; children: React.ReactNode }) {
+  if (!activ) return <div className="space-y-4">{children}</div>;
+  return createPortal(
+    // Fără role="dialog": scurtăturile (←, →, Esc, F) se opresc în ferestre.
+    <div
+      aria-label="Calendarul pe tot ecranul"
+      className="fixed inset-0 z-50 flex flex-col gap-2 bg-background p-2 sm:gap-3 sm:p-4"
+    >
+      {children}
+    </div>,
+    document.body
+  );
+}
+
+/**
  * Bara de sus a calendarului extins: tot ce se poate schimba, pe un rând
  * (sau două, pe ecran îngust), ca restul ecranului să rămână grilei.
  */
@@ -1167,6 +1206,7 @@ function BaraExtinsa({
   mod,
   setMod,
   titlu,
+  titluScurt,
   data,
   laData,
   inapoi,
@@ -1180,6 +1220,7 @@ function BaraExtinsa({
   mod: "zi" | "saptamana";
   setMod: (mod: "zi" | "saptamana") => void;
   titlu: string;
+  titluScurt: string;
   data: string;
   laData: (valoare: string) => void;
   inapoi: () => void;
@@ -1194,9 +1235,21 @@ function BaraExtinsa({
     "flex h-8 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-background px-2 py-1.5 shadow-sm">
-      <p className="min-w-0 flex-1 truncate px-1.5 font-heading text-[15px] font-semibold capitalize first-letter:uppercase">
-        {titlu}
-      </p>
+      {/* Pe telefon, titlul și „Restrânge” au rândul lor; restul se așază dedesubt. */}
+      <div className="flex min-w-0 basis-full items-center gap-2 sm:flex-1 sm:basis-auto">
+        <p className="min-w-0 flex-1 truncate px-1.5 font-heading text-[15px] font-semibold first-letter:uppercase">
+          <span className="hidden md:inline">{titlu}</span>
+          <span className="md:hidden">{titluScurt}</span>
+        </p>
+        <button
+          type="button"
+          onClick={restrange}
+          aria-label="Restrânge calendarul"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors hover:bg-muted sm:hidden"
+        >
+          <Minimize2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
 
       <div className="flex items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
         <button type="button" onClick={inapoi} className={buton} title={mod === "zi" ? "Ziua anterioară" : "Săptămâna anterioară"}>
@@ -1251,10 +1304,10 @@ function BaraExtinsa({
         type="button"
         onClick={restrange}
         title="Înapoi la pagină (Esc)"
-        className="flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors hover:bg-muted"
+        className="hidden h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors hover:bg-muted sm:flex"
       >
         <Minimize2 className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Restrânge</span>
+        Restrânge
       </button>
     </div>
   );
