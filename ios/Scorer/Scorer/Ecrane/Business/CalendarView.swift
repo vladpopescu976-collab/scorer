@@ -199,40 +199,37 @@ struct CalendarView: View {
         .background { FundalVerde() }
     }
 
-    /// Pe iPad, același antet în două rânduri în loc de cinci: titlul și
-    /// Zi/Săptămână sus, terenul și săptămâna dedesubt. Pe orizontală,
+    /// Pe iPad, același antet în două rânduri în loc de cinci: titlul sus;
+    /// terenul, Zi/Săptămână și săptămâna dedesubt. Pe orizontală,
     /// antetul obișnuit lua jumătate din înălțime și se vedeau doar opt ore.
     private var antetTableta: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .bottom, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Calendar")
-                        .font(.caption.weight(.medium))
-                        .opacity(0.6)
-                        .lineLimit(1)
-                    titluZi
-                        .tracking(-0.6)
-                        .contentTransition(.numericText())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                .padding(.leading, 18)
-                Spacer(minLength: 0)
-                comutatorMod
-                    .frame(width: 300)
+            // Primul rând urcă sub bara de navigare, care preia atingerile:
+            // aici stă doar titlul, nimic de apăsat.
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Calendar")
+                    .font(.caption.weight(.medium))
+                    .opacity(0.6)
+                    .lineLimit(1)
+                titluZi
+                    .tracking(-0.6)
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
+            .padding(.horizontal, 18)
 
-            if mod == .zi {
-                if terenuri.count > 1 { selectorTeren.frame(maxWidth: 560) }
-                selectorZile
-            } else {
-                HStack(spacing: 0) {
-                    if terenuri.count > 1 { selectorTeren.frame(maxWidth: 560) }
-                    Spacer(minLength: 0)
+            HStack(spacing: 0) {
+                if terenuri.count > 1 { selectorTeren.frame(maxWidth: 420) }
+                comutatorMod
+                    .frame(width: 260)
+                Spacer(minLength: 0)
+                if mod == .saptamana {
                     navigatorSaptamana
-                        .frame(width: 340)
+                        .frame(maxWidth: 320)
                 }
             }
+            if mod == .zi { selectorZile }
         }
         .foregroundStyle(Tema.creta)
         .padding(.top, -URCARE_ANTET)
