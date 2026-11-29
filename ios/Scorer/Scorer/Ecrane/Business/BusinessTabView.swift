@@ -2,6 +2,8 @@ import SwiftUI
 
 struct BusinessTabView: View {
     @State private var tabAles = Self.tabInitial
+    /// Lățimea reală, înainte ca `taburiJos()` să o facă compactă pentru bară.
+    @Environment(\.horizontalSizeClass) private var latime
 
     /// În build-urile de dezvoltare, ecranul de start poate fi ales din mediu,
     /// pentru verificări automate.
@@ -18,26 +20,32 @@ struct BusinessTabView: View {
             Tab("Ansamblu", systemImage: "chart.bar", value: "ansamblu") {
                 NavigationStack { AnsambluView() }
                     .intrarePagina(.ridicare)
+                    .latimeReala(latime)
             }
             Tab("Calendar", systemImage: "calendar", value: "calendar") {
                 NavigationStack { CalendarView() }
                     .intrarePagina(.apropiere)
+                    .latimeReala(latime)
             }
             Tab("Rezervări", systemImage: "list.clipboard", value: "rezervari") {
                 NavigationStack { RezervariBusinessView() }
                     .intrarePagina(.glisare)
+                    .latimeReala(latime)
             }
             Tab("Terenuri", systemImage: "sportscourt", value: "terenuri") {
                 NavigationStack { TerenuriBusinessView() }
                     .intrarePagina(.ridicare)
+                    .latimeReala(latime)
             }
             // Recenziile și contul stau într-un ecran propriu, nu în lista „Altele”
             // a sistemului (iPhone-ul arată doar cinci taburi).
             Tab("Altele", systemImage: "square.grid.2x2", value: "altele") {
                 NavigationStack { AlteleBusinessView() }
                     .intrarePagina(.clarificare)
+                    .latimeReala(latime)
             }
         }
+        .taburiJos()
         // Atingerea unei notificări despre o rezervare duce aici.
         .onReceive(NotificationCenter.default.publisher(for: .deschideRezervari)) { _ in
             tabAles = "rezervari"

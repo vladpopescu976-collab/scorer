@@ -33,9 +33,18 @@ struct CalendarView: View {
         case saptamana = "Săptămână"
     }
 
-    private let latimeOre: CGFloat = 34
-    private let inaltimeOra: CGFloat = 54
-    private let inaltimeOraZi: CGFloat = 62
+    /// Lățimea ecranului: pe iPad (și pe telefonul mare ținut orizontal)
+    /// coloanele zilelor sunt de trei-patru ori mai late decât pe telefon.
+    @Environment(\.horizontalSizeClass) private var clasaOrizontala
+    /// Ecran lat: iPad sau telefon ținut orizontal. Aici blocurile au loc
+    /// de text citibil (ora, clientul, terenul), nu doar de o iconiță.
+    private var lat: Bool { clasaOrizontala == .regular || peOrizontala }
+    /// iPad: are și înălțime, deci orele pot fi mai înalte.
+    private var tableta: Bool { clasaOrizontala == .regular && !peOrizontala }
+
+    private var latimeOre: CGFloat { lat ? 50 : 34 }
+    private var inaltimeOra: CGFloat { tableta ? 60 : 54 }
+    private var inaltimeOraZi: CGFloat { tableta ? 72 : 62 }
 
     private var zile: [Date] {
         (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: inceputSaptamana) }
@@ -80,7 +89,7 @@ struct CalendarView: View {
                 let calendar = VStack(spacing: 0) {
                     // Pe orizontală dispar banda verde și legenda: tot ecranul e calendar.
                     if !peOrizontala {
-                        antetVerde
+                        if tableta { antetTableta } else { antetVerde }
                         legenda
                             .padding(.top, 12)
                     }
@@ -183,6 +192,47 @@ struct CalendarView: View {
             if terenuri.count > 1 { selectorTeren }
             comutatorMod
             if mod == .zi { selectorZile } else { navigatorSaptamana }
+        }
+        .foregroundStyle(Tema.creta)
+        .padding(.top, -URCARE_ANTET)
+        .padding(.bottom, 14)
+        .background { FundalVerde() }
+    }
+
+    /// Pe iPad, același antet în două rânduri în loc de cinci: titlul și
+    /// Zi/Săptămână sus, terenul și săptămâna dedesubt. Pe orizontală,
+    /// antetul obișnuit lua jumătate din înălțime și se vedeau doar opt ore.
+    private var antetTableta: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Calendar")
+                        .font(.caption.weight(.medium))
+                        .opacity(0.6)
+                        .lineLimit(1)
+                    titluZi
+                        .tracking(-0.6)
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .padding(.leading, 18)
+                Spacer(minLength: 0)
+                comutatorMod
+                    .frame(width: 300)
+            }
+
+            if mod == .zi {
+                if terenuri.count > 1 { selectorTeren.frame(maxWidth: 560) }
+                selectorZile
+            } else {
+                HStack(spacing: 0) {
+                    if terenuri.count > 1 { selectorTeren.frame(maxWidth: 560) }
+                    Spacer(minLength: 0)
+                    navigatorSaptamana
+                        .frame(width: 340)
+                }
+            }
         }
         .foregroundStyle(Tema.creta)
         .padding(.top, -URCARE_ANTET)
@@ -375,15 +425,28 @@ struct CalendarView: View {
             Color.clear.frame(width: latimeOre, height: 1)
             ForEach(zile, id: \.self) { zi in
                 let azi = Calendar.current.isDateInToday(zi)
-                VStack(spacing: 1) {
-                    Text(zi.zileiPrescurtat.prefix(2).uppercased())
-                        .font(.system(size: 9, weight: .semibold))
-                    Text(zi.numarZi)
-                        .font(.footnote.weight(azi ? .bold : .medium))
+                Group {
+                    if lat {
+                        // Pe un rând, „LU 23”: coloana are loc, iar rândul mai
+                        // jos lasă mai multă înălțime pentru ore.
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(zi.zileiPrescurtat.prefix(2).uppercased())
+                                .font(.system(size: 12, weight: .semibold))
+                            Text(zi.numarZi)
+                                .font(.title3.weight(azi ? .bold : .semibold))
+                        }
+                    } else {
+                        VStack(spacing: 1) {
+                            Text(zi.zileiPrescurtat.prefix(2).uppercased())
+                                .font(.system(size: 9, weight: .semibold))
+                            Text(zi.numarZi)
+                                .font(.footnote.weight(azi ? .bold : .medium))
+                        }
+                    }
                 }
                 .foregroundStyle(azi ? .white : .secondary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
+                .padding(.vertical, lat ? 6 : 4)
                 .background(azi ? Tema.accent : .clear, in: .rect(cornerRadius: 7, style: .continuous))
             }
         }
@@ -410,11 +473,12 @@ struct CalendarView: View {
     private var coloanaOre: some View {
         VStack(spacing: 0) {
             ForEach(ore, id: \.self) { ora in
-                Text(String(format: "%02d", ora))
-                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                // Pe ecran lat, ora întreagă („08:00”), ca în calendarele obișnuite.
+                Text(String(format: lat ? "%02d:00" : "%02d", ora))
+                    .font(.system(size: lat ? 12 : 10, weight: .medium).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: latimeOre, height: inaltimeOra, alignment: .top)
-                    .offset(y: -5)
+                    .offset(y: lat ? -7 : -5)
             }
         }
     }
@@ -465,6 +529,10 @@ struct CalendarView: View {
                 Button {
                     evenimentAles = eveniment
                 } label: {
+                    Group {
+                    if lat {
+                        continutLat(eveniment, inaltime: inaltime, latime: felie)
+                    } else {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 2) {
                             Image(systemName: eveniment.simbol)
@@ -474,11 +542,13 @@ struct CalendarView: View {
                         // Ora e primul lucru scris: într-o coloană de 45pt,
                         // numele clientului oricum nu încape întreg, dar
                         // intervalul da.
-                        Text(eveniment.intervalScurt)
+                        // Într-o bandă îngustă (două rezervări în aceeași oră)
+                        // încape doar ora de început; „09–11” devenea „0…”.
+                        Text(felie < 40 ? String(format: "%02d", eveniment.oraStart) : eveniment.intervalScurt)
                             .font(.system(size: 9, weight: .bold).monospacedDigit())
                             .minimumScaleFactor(0.8)
                             .lineLimit(1)
-                        if inaltime > 62 {
+                        if inaltime > 62 && felie >= 40 {
                             Text(eveniment.titlu)
                                 .font(.system(size: 8, weight: .medium))
                                 .lineLimit(inaltime > 100 ? 3 : 2)
@@ -489,6 +559,8 @@ struct CalendarView: View {
                     }
                     .padding(.horizontal, 4)
                     .padding(.vertical, 4)
+                    }
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(height: inaltime, alignment: .top)
                     .background(
@@ -522,6 +594,50 @@ struct CalendarView: View {
         // Grupul trebuie să ocupe toată înălțimea coloanei, altfel se
         // dimensionează după blocuri și se recentrează.
         .frame(height: CGFloat(ore.count) * inaltimeOra, alignment: .top)
+    }
+
+    /// Textul unui bloc pe ecran lat: iconița și intervalul pe un rând, apoi
+    /// clientul pe câte rânduri încap, iar terenul, când se văd toate terenurile.
+    private func continutLat(_ eveniment: Eveniment, inaltime: CGFloat, latime: CGFloat) -> some View {
+        // ~15pt pe rând de text, după rândul cu ora și marginile.
+        let randuri = max(1, min(4, Int((inaltime - 28) / 15)))
+        let ingust = latime < 90
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                // Într-o bandă îngustă, intervalul are prioritate: culoarea
+                // spune oricum de unde vine rezervarea.
+                if !ingust {
+                    Image(systemName: eveniment.simbol)
+                        .font(.system(size: 9, weight: .bold))
+                }
+                Text(eveniment.intervalScurt)
+                    .font(.system(size: 12, weight: .bold).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            if inaltime >= 40, !eveniment.titlu.isEmpty {
+                Text(ingust ? eveniment.titluScurt : eveniment.titlu)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(eveniment.teren != nil && randuri > 1 ? randuri - 1 : randuri)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.85)
+            }
+            if let teren = eveniment.teren, randuri > 1 {
+                // „Juniorul BT — Teren 5+1” devine „Teren 5+1”: baza e aceeași
+                // pe toate blocurile, doar terenul diferă.
+                let scurt = teren.components(separatedBy: " — ").last ?? teren
+                // Și mai scurt în banda îngustă: „Teren 7+1” devine „7+1”.
+                Text(ingust ? (scurt.split(separator: " ").last.map(String.init) ?? scurt) : scurt)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .opacity(0.8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 4)
+        .padding(.vertical, 5)
     }
 
     /// Linia roșie cu ora curentă, ca în calendarele obișnuite.

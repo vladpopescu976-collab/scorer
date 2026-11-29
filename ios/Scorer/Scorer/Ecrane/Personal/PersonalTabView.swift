@@ -15,6 +15,8 @@ struct PersonalTabView: View {
     enum TabAles: Hashable { case acasa, cauta, meciuri, rezervari, cont }
 
     @State private var tab = TabAles.acasa
+    /// Lățimea reală, înainte ca `taburiJos()` să o facă compactă pentru bară.
+    @Environment(\.horizontalSizeClass) private var latime
     /// Ce a cerut „Acasă” de la Caută: un sport sau filtrele deschise.
     @State private var cerereCautare: CerereCautare?
 
@@ -28,25 +30,31 @@ struct PersonalTabView: View {
                     }
                 }
                 .intrarePagina(.clarificare)
+                .latimeReala(latime)
             }
             Tab("Caută", systemImage: "magnifyingglass", value: TabAles.cauta) {
                 NavigationStack { CautaTerenuriView(cerere: $cerereCautare) }
                     .intrarePagina(.ridicare)
+                    .latimeReala(latime)
             }
             // Favoritele s-au mutat în Cont, ca bara de jos să aibă loc de Meciuri.
             Tab("Meciuri", systemImage: "figure.run", value: TabAles.meciuri) {
                 NavigationStack { MeciuriView() }
                     .intrarePagina(.apropiere)
+                    .latimeReala(latime)
             }
             Tab("Rezervări", systemImage: "calendar", value: TabAles.rezervari) {
                 NavigationStack { RezervarileMeleView() }
                     .intrarePagina(.glisare)
+                    .latimeReala(latime)
             }
             Tab("Cont", systemImage: "person", value: TabAles.cont) {
                 NavigationStack { ContView() }
                     .intrarePagina(.clarificare)
+                    .latimeReala(latime)
             }
         }
+        .taburiJos()
         .environment(\.deschideCont, { tab = .cont })
         // Atingerea unei notificări duce la ecranul potrivit.
         .onReceive(NotificationCenter.default.publisher(for: .deschideRezervari)) { _ in tab = .rezervari }
