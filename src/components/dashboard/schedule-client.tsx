@@ -581,14 +581,29 @@ export function ScheduleClient({
         </div>
       </AntetPanou>
 
-      <SelectorSportTeren
-        className="justify-center"
-        terenuri={toateTerenurile}
-        sportAles={sportAles}
-        terenAles={terenAles}
-        laSport={setSportAles}
-        laTeren={setTerenAles}
-      />
+      {/* „Extinde calendarul” stă lângă alegerea terenului, la mijloc: e primul
+          lucru pe care îl vezi deasupra calendarului. */}
+      <div className="flex flex-wrap items-end justify-center gap-3">
+        <SelectorSportTeren
+          className="justify-center"
+          terenuri={toateTerenurile}
+          sportAles={sportAles}
+          terenAles={terenAles}
+          laSport={setSportAles}
+          laTeren={setTerenAles}
+        />
+        {fields.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setExtins(true)}
+            title="Calendarul pe tot ecranul (F)"
+            className="flex h-8 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_6px_16px_-6px_rgba(22,101,52,0.55)] transition hover:-translate-y-px hover:opacity-95"
+          >
+            <Maximize2 className="h-4 w-4" />
+            Extinde calendarul
+          </button>
+        )}
+      </div>
 
       {fields.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed py-16 text-center">
@@ -628,18 +643,7 @@ export function ScheduleClient({
               }
             />
           ) : (
-            <div className="flex flex-col items-center gap-3 lg:flex-row lg:justify-between">
-              <Legenda />
-              <button
-                type="button"
-                onClick={() => setExtins(true)}
-                title="Calendarul pe tot ecranul (F)"
-                className="flex shrink-0 items-center gap-2 rounded-full bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground shadow-[0_6px_16px_-6px_rgba(22,101,52,0.55)] transition hover:-translate-y-px hover:opacity-95"
-              >
-                <Maximize2 className="h-4 w-4" />
-                Extinde calendarul
-              </button>
-            </div>
+            <Legenda />
           )}
 
           {!extins && (
