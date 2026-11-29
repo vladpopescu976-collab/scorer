@@ -100,6 +100,15 @@ actor ApiClient {
 
         let cod = (raspuns as? HTTPURLResponse)?.statusCode ?? 0
 
+        // Tokenul a fost refuzat (parola schimbată pe alt dispozitiv, cont șters):
+        // sesiunea se închide, ca utilizatorul să se conecteze din nou. Cererile
+        // de conectare dau și ele 401 la o parolă greșită, deci nu se pun la socoteală.
+        if cod == 401, token != nil, !cale.hasPrefix("auth/") {
+            await MainActor.run {
+                NotificationCenter.default.post(name: .sesiuneExpirata, object: nil)
+            }
+        }
+
         guard (200..<300).contains(cod) else {
             let mesaj = (try? Self.decoder.decode(AnvelopaEroare.self, from: date))?.error
             throw EroareApi(mesaj: mesaj ?? "Cerere eșuată (cod \(cod)).")
@@ -238,4 +247,9 @@ extension FormatStyle where Self == Date.ISO8601FormatStyle {
     static var iso8601cuFractiuni: Date.ISO8601FormatStyle {
         .init(includingFractionalSeconds: true)
     }
+}
+
+extension Notification.Name {
+    /// Serverul a refuzat tokenul: aplicația trece în modul deconectat.
+    static let sesiuneExpirata = Notification.Name("scorer.sesiuneExpirata")
 }

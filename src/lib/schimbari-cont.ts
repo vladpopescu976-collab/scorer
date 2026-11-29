@@ -182,7 +182,8 @@ export async function confirmaSchimbare(intrare: {
   } else if (tip === "telefon") {
     await prisma.user.update({ where: { id: user.id }, data: { phone: date.valoare } });
   } else {
-    await prisma.user.update({ where: { id: user.id }, data: { password: date.valoare } });
+    // Versiunea nouă scoate din cont toate celelalte dispozitive și browsere.
+    await prisma.user.update({ where: { id: user.id }, data: { password: date.valoare, tokenVersiune: { increment: 1 } } });
   }
   await stergeEsecurile(cheie, "cont");
 

@@ -8,6 +8,9 @@ struct DetaliuTerenView: View {
     @State private var favorit = false
     @State private var arataRezervare = false
     @State private var arataAutentificarea = false
+    /// Recenzia pe care utilizatorul vrea s-o raporteze (confirmare înainte).
+    @State private var deRaportat: Recenzie?
+    @State private var mesajRaportare: String?
 
     @Environment(Sesiune.self) private var sesiune
 
@@ -47,6 +50,23 @@ struct DetaliuTerenView: View {
             }
         }
         .task { await incarca() }
+        .confirmationDialog(
+            "Raportezi această recenzie ca nepotrivită?",
+            isPresented: .init(get: { deRaportat != nil }, set: { if !$0 { deRaportat = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Raportează", role: .destructive) {
+                if let recenzie = deRaportat { Task { await raporteaza(recenzie) } }
+            }
+            Button("Renunță", role: .cancel) {}
+        } message: {
+            Text("La mai multe raportări, recenzia nu mai apare public.")
+        }
+        .alert("Raportare", isPresented: .init(get: { mesajRaportare != nil }, set: { if !$0 { mesajRaportare = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(mesajRaportare ?? "")
+        }
         .sheet(isPresented: $arataAutentificarea) { AutentificareView() }
         .sheet(isPresented: $arataRezervare) {
             if let teren = detaliu?.teren {
@@ -178,7 +198,15 @@ struct DetaliuTerenView: View {
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 VStack(spacing: 10) {
-                    ForEach(lista) { CardRecenzie(recenzie: $0) }
+                    ForEach(lista) { recenzie in
+                        CardRecenzie(recenzie: recenzie)
+                            // Ține apăsat pe o recenzie ca s-o raportezi (doar cu cont).
+                            .contextMenu {
+                                if sesiune.esteConectat {
+                                    Button("Raportează", systemImage: "flag") { deRaportat = recenzie }
+                                }
+                            }
+                    }
                 }
             }
         }
@@ -218,6 +246,17 @@ struct DetaliuTerenView: View {
         }
         .padding(Tema.spatiu)
         .background(.regularMaterial)
+    }
+
+    private func raporteaza(_ recenzie: Recenzie) async {
+        struct Raspuns: Decodable { let ascunsa: Bool }
+        do {
+            let r: Raspuns = try await ApiClient.shared.cere("recenzii/\(recenzie.id)/raport", metoda: "POST", ca: Raspuns.self)
+            mesajRaportare = r.ascunsa ? "Mulțumim. Recenzia a fost ascunsă." : "Mulțumim, am primit raportarea."
+            if r.ascunsa { await incarca() }
+        } catch {
+            mesajRaportare = error.localizedDescription
+        }
     }
 
     private func incarca() async {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { creeazaToken } from "@/lib/api/token";
 import { eroare, eroareNeasteptata, raspuns } from "@/lib/api/raspuns";
 import { autentificaSocial } from "@/lib/social";
+import { prisma } from "@/lib/prisma";
 
 export const maxDuration = 60;
 
@@ -52,7 +53,8 @@ export async function POST(request: Request) {
     });
     if (!rezultat.ok) return eroare(rezultat.eroare, 401);
 
-    const token = await creeazaToken({ userId: rezultat.id, role: rezultat.rol });
+    const cont = await prisma.user.findUnique({ where: { id: rezultat.id }, select: { tokenVersiune: true } });
+    const token = await creeazaToken({ userId: rezultat.id, role: rezultat.rol, versiune: cont?.tokenVersiune ?? 0 });
     return raspuns({
       token,
       utilizator: {

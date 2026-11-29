@@ -47,7 +47,7 @@ export async function GET(request: Request) {
         where,
         orderBy: { createdAt: "desc" },
         include: {
-          reviews: { select: { rating: true } },
+          reviews: { where: { ascunsa: false }, select: { rating: true } },
           ...(interval
             ? {
                 bookings: {

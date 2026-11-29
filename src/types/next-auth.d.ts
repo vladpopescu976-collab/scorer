@@ -18,5 +18,9 @@ declare module "@auth/core/jwt" {
   interface JWT {
     id: string;
     role: Role;
+    /** tokenVersiune din cont la conectare; diferită = parola s-a schimbat. */
+    v?: number;
+    /** Când s-a verificat ultima oară versiunea (ms). */
+    verificatLa?: number;
   }
 }

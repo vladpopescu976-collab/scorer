@@ -14,6 +14,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       include: {
         extras: { orderBy: { createdAt: "asc" } },
         reviews: {
+          where: { ascunsa: false },
           orderBy: { createdAt: "desc" },
           take: 20,
           include: { author: { select: { name: true } } },

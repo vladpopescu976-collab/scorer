@@ -57,6 +57,12 @@ export async function confirmaSchimbareCont(input: { token: string; cod: string 
     const date = z.object({ token: z.string().min(10), cod: z.string().min(6, "Codul are 6 cifre.") }).parse(input);
     const rezultat = await confirmaSchimbare({ userId: session.user.id, ...date });
     if (!rezultat.ok) return fail(rezultat.eroare);
+    // Parola nouă scoate din cont toate sesiunile, inclusiv pe aceasta: te
+    // conectezi din nou cu ea. Cookie-ul se șterge aici, nu în client.
+    if (rezultat.date.tip === "parola") {
+      await signOut({ redirect: false });
+      return ok();
+    }
     revalidatePath("/contul-meu");
     return ok();
   } catch (error) {

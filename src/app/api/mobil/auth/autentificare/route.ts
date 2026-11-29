@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     }
 
     await stergeEsecurile(date.email, ip);
-    const token = await creeazaToken({ userId: user.id, role: user.role });
+    const token = await creeazaToken({ userId: user.id, role: user.role, versiune: user.tokenVersiune });
 
     return raspuns({
       token,

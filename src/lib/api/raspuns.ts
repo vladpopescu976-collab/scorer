@@ -45,9 +45,13 @@ export async function cereAutentificare(request: Request): Promise<Acces> {
   // Contul poate fi șters între timp, iar tokenul ar rămâne valid până expiră.
   const exista = await prisma.user.findUnique({
     where: { id: sesiune.userId },
-    select: { id: true },
+    select: { id: true, tokenVersiune: true },
   });
   if (!exista) return { eroare: eroare("Contul nu mai există.", 401), sesiune: null };
+  // Parola s-a schimbat după ce a fost făcut tokenul: dispozitivul trebuie să se conecteze din nou.
+  if (exista.tokenVersiune !== sesiune.versiune) {
+    return { eroare: eroare("Sesiunea a expirat. Conectează-te din nou.", 401), sesiune: null };
+  }
 
   return { eroare: null, sesiune };
 }

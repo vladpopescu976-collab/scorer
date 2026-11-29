@@ -23,9 +23,14 @@ struct AutentificareView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Închide") { inchide() }
                     }
+                    #if DEBUG
+                    // Adresa serverului se schimbă doar în dezvoltare: în
+                    // App Store, un utilizator păcălit ar putea trimite parola
+                    // unui server străin.
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Server", systemImage: "server.rack") { arataSetari = true }
                     }
+                    #endif
                 }
             }
         }
@@ -153,9 +158,11 @@ private struct FormularAutentificare: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Înapoi", systemImage: "chevron.left", action: inapoi)
                 }
+                #if DEBUG
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Server", systemImage: "server.rack") { arataSetariServer = true }
                 }
+                #endif
             }
             .sheet(isPresented: $arataSetariServer) {
                 NavigationStack { SetariServerView() }

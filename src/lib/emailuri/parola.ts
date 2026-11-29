@@ -79,6 +79,8 @@ export async function schimbaParola(token: string, parolaNoua: string): Promise<
       where: { id: inregistrare.user.id },
       data: {
         password: await bcrypt.hash(parolaNoua, 12),
+        // Cine resetează parola (de exemplu după un furt) scoate din cont toate dispozitivele.
+        tokenVersiune: { increment: 1 },
         // Cine ajunge la email dovedește că adresa e a lui, deci contul poate
         // fi considerat confirmat chiar dacă nu apucase să apese linkul acela.
         emailVerified: new Date(),

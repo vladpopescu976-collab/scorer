@@ -12,6 +12,7 @@ import { FieldImage } from "@/components/field-image";
 import { TelefonTeren } from "@/components/telefon-teren";
 import { FavoriteButton } from "@/components/favorite-button";
 import { Stars } from "@/components/reviews";
+import { RaporteazaRecenzia } from "@/components/raporteaza-recenzia";
 import { sportMeta } from "@/lib/sports";
 import { formateleTerenului } from "@/lib/formate-teren";
 import { normalizeazaOras } from "@/lib/orase";
@@ -27,7 +28,8 @@ export default async function FieldDetailPage({ params }: { params: Promise<{ id
     prisma.field.findUnique({ where: { id }, include: { extras: { orderBy: { createdAt: "asc" } } } }),
     auth(),
     prisma.review.findMany({
-      where: { fieldId: id },
+      // Recenziile ascunse după raportări nu mai apar public.
+      where: { fieldId: id, ascunsa: false },
       orderBy: { createdAt: "desc" },
       take: 20,
       include: { author: { select: { name: true } } },
@@ -186,6 +188,8 @@ export default async function FieldDetailPage({ params }: { params: Promise<{ id
                           year: "numeric",
                         })}
                       </span>
+                      {/* Doar cu cont, și nu pentru propria recenzie. */}
+                      {session?.user && session.user.id !== review.authorId && <RaporteazaRecenzia reviewId={review.id} />}
                     </div>
                     {review.comment && (
                       <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">

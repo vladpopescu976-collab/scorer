@@ -72,10 +72,16 @@ export function SchimbaDate({ tip, nume, email }: { tip: Tip; nume: string; emai
         casute.current[0]?.focus();
         return;
       }
+      if (tip === "parola") {
+        // Parola nouă închide toate sesiunile, inclusiv aceasta.
+        toast.success("Parola a fost schimbată. Conectează-te cu parola nouă.");
+        router.push("/autentificare");
+        return;
+      }
       if (tip === "email") await update();
       setPas("gata");
       router.refresh();
-      toast.success(tip === "parola" ? "Parola a fost schimbată." : tip === "email" ? "Emailul a fost schimbat." : "Telefonul a fost schimbat.");
+      toast.success(tip === "email" ? "Emailul a fost schimbat." : "Telefonul a fost schimbat.");
     });
   }
 

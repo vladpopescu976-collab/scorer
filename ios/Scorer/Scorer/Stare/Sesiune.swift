@@ -16,6 +16,7 @@ final class Sesiune {
 
     func porneste() async {
         defer { seIncarca = false }
+        urmaresteExpirarea()
 
         #if DEBUG
         // Cârlig pentru testare automată: permite pornirea aplicației deja
@@ -153,6 +154,23 @@ final class Sesiune {
         let _: Raspuns = try await ApiClient.shared.cere(
             "auth/retrimite", metoda: "POST", corp: Corp(email: email), ca: Raspuns.self
         )
+    }
+
+    /// Când serverul refuză tokenul (parola schimbată în altă parte), ieșim din cont.
+    private func urmaresteExpirarea() {
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: .sesiuneExpirata) {
+                guard let self, self.esteConectat else { continue }
+                await self.deconecteaza()
+            }
+        }
+    }
+
+    /// După schimbarea parolei, serverul trimite un token nou (cel vechi nu mai
+    /// e acceptat); telefonul îl păstrează și rămâne conectat.
+    func inlocuiesteToken(_ token: String) async {
+        Keychain.scrie(cheieToken, valoare: token)
+        await ApiClient.shared.seteazaToken(token)
     }
 
     private func aplica(_ raspuns: RaspunsAutentificare) async {

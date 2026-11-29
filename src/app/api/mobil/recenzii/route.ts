@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MESAJ_NEPOTRIVIT, continutNepotrivit } from "@/lib/moderare";
 import { prisma } from "@/lib/prisma";
 import { anuntaRaspunsLaRecenzie, anuntaRecenzieNoua } from "@/lib/notificari-recenzii";
 import { cereAutentificare, eroare, eroareNeasteptata, raspuns } from "@/lib/api/raspuns";
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     if (refuz) return refuz;
 
     const date = creeazaSchema.parse(await request.json());
+    if (continutNepotrivit(date.comentariu)) return eroare(MESAJ_NEPOTRIVIT, 422);
 
     const rezervare = await prisma.booking.findUnique({
       where: { id: date.rezervareId },
@@ -94,6 +96,7 @@ export async function PATCH(request: Request) {
     if (sesiune.role !== "BUSINESS") return eroare("Este nevoie de un cont Business.", 403);
 
     const date = raspundeSchema.parse(await request.json());
+    if (continutNepotrivit(date.raspuns)) return eroare(MESAJ_NEPOTRIVIT, 422);
 
     const recenzie = await prisma.review.findUnique({
       where: { id: date.recenzieId },

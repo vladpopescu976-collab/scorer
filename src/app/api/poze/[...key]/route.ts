@@ -40,6 +40,8 @@ export async function GET(
       headers: {
         "Content-Type": object.ContentType ?? "image/jpeg",
         "Cache-Control": "public, max-age=31536000, immutable",
+        // Tipul vine de la cel care a încărcat fișierul: browserul nu are voie să-l ghicească.
+        "X-Content-Type-Options": "nosniff",
         ...(object.ContentLength ? { "Content-Length": String(object.ContentLength) } : {}),
       },
     });

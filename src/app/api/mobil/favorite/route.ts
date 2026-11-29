@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const favorite = await prisma.favorite.findMany({
       where: { userId: sesiune.userId },
       orderBy: { createdAt: "desc" },
-      include: { field: { include: { reviews: { select: { rating: true } } } } },
+      include: { field: { include: { reviews: { where: { ascunsa: false }, select: { rating: true } } } } },
     });
 
     return raspuns(

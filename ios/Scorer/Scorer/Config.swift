@@ -16,7 +16,15 @@ enum Config {
     /// Un iPhone real are nevoie de adresa Mac-ului din rețea, care se schimbă
     /// la fiecare rețea — de aceea e o setare, nu o constantă.
     static var textServer: String {
-        get { UserDefaults.standard.string(forKey: cheieServer) ?? adresaImplicita }
+        get {
+            #if DEBUG
+            return UserDefaults.standard.string(forKey: cheieServer) ?? adresaImplicita
+            #else
+            // În App Store se folosește doar adresa din Info.plist: o adresă
+            // schimbată de cineva (sau rămasă din teste) nu are efect.
+            return adresaImplicita
+            #endif
+        }
         set {
             let curatat = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
             if curatat.isEmpty {

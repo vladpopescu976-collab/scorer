@@ -211,14 +211,16 @@ struct SchimbaDateView: View {
     private func confirma() async {
         guard !seTrimite, cod.count == 6 else { return }
         struct Corp: Encodable { let token: String; let cod: String }
-        struct Raspuns: Decodable { let tip: String }
+        struct Raspuns: Decodable { let tip: String; let token: String? }
         eroare = nil
         seTrimite = true
         defer { seTrimite = false }
         do {
-            let _: Raspuns = try await ApiClient.shared.cere(
+            let raspuns: Raspuns = try await ApiClient.shared.cere(
                 "eu/schimbare", metoda: "PUT", corp: Corp(token: token, cod: cod), ca: Raspuns.self
             )
+            // Parola nouă: celelalte dispozitive ies din cont, acesta primește un token nou.
+            if let tokenNou = raspuns.token { await sesiune.inlocuiesteToken(tokenNou) }
             await sesiune.reincarcaProfil()
             pas = .gata
         } catch {

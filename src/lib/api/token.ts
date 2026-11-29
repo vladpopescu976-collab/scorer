@@ -16,10 +16,14 @@ function secret() {
   return new TextEncoder().encode(value);
 }
 
-export type TokenPayload = { userId: string; role: Role };
+/**
+ * `versiune` e `tokenVersiune` din cont la momentul conectării. Când parola se
+ * schimbă, versiunea contului crește și tokenurile vechi sunt refuzate.
+ */
+export type TokenPayload = { userId: string; role: Role; versiune: number };
 
 export async function creeazaToken(payload: TokenPayload): Promise<string> {
-  return new SignJWT({ role: payload.role })
+  return new SignJWT({ role: payload.role, v: payload.versiune })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.userId)
     .setIssuer(ISSUER)
@@ -38,7 +42,8 @@ export async function citesteToken(token: string): Promise<TokenPayload | null> 
     if (!payload.sub || (payload.role !== "PERSONAL" && payload.role !== "BUSINESS")) {
       return null;
     }
-    return { userId: payload.sub, role: payload.role };
+    // Tokenurile făcute înainte de versiuni n-au „v”: contau ca versiunea 0.
+    return { userId: payload.sub, role: payload.role, versiune: typeof payload.v === "number" ? payload.v : 0 };
   } catch {
     return null;
   }

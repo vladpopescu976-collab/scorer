@@ -95,6 +95,11 @@ model User {
   /// Acordul separat pentru mesaje de marketing. Implicit nu.
   marketingOptIn  Boolean   @default(false)
 
+  /// Crește la schimbarea parolei: sesiunile și tokenurile cu o versiune mai
+  /// veche nu mai sunt acceptate, deci toate dispozitivele trebuie să se
+  /// conecteze din nou.
+  tokenVersiune Int @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -129,6 +134,7 @@ model User {
   impartiriOrganizate ImpartirePlata[]         @relation("ImpartiriOrganizate")
   partiPlatite        ParteImpartire[]         @relation("PartiPlatite")
   alertaTerens        AlertaTeren[]
+  raportariRecenzii   RaportRecenzie[]         @relation("RaportariRecenzii")
 
   @@map("users")
 }
@@ -397,12 +403,29 @@ model Review {
   authorId String
   author   User   @relation("UserReviews", fields: [authorId], references: [id], onDelete: Cascade)
 
+  /// Ascunsă după mai multe raportări: nu mai apare public, doar proprietarului.
+  ascunsa   Boolean          @default(false)
+  raportari RaportRecenzie[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([fieldId])
   @@index([authorId])
   @@map("reviews")
+}
+
+/// O raportare a unei recenzii nepotrivite. Fiecare om raportează o singură dată.
+model RaportRecenzie {
+  id        String   @id @default(cuid())
+  reviewId  String
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("RaportariRecenzii", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([reviewId, userId])
+  @@map("rapoarte_recenzii")
 }
 
 // Ore blocate manual de proprietar: mentenanță, rezervări primite la telefon,

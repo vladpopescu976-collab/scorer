@@ -117,16 +117,28 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // După schimbarea emailului sau a pozei din „Contul meu”, pagina cere o
       // actualizare a sesiunii, ca peste tot să apară datele noi. La
       // autentificare citim și poza, ca iconița din bară să apară imediat.
-      if ((trigger === "update" || user) && token.id) {
+      // În plus, o dată la 5 minute verificăm că parola n-a fost schimbată între
+      // timp (tokenVersiune): dacă da, sesiunea se închide pe acest browser.
+      const acum = Date.now();
+      const deVerificat = !token.verificatLa || acum - (token.verificatLa as number) > 5 * 60_000;
+      if ((trigger === "update" || user || deVerificat) && token.id) {
         const actual = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { email: true, name: true, image: true },
+          select: { email: true, name: true, image: true, tokenVersiune: true },
         });
-        if (actual) {
-          token.email = actual.email;
-          token.name = actual.name;
-          token.picture = actual.image;
+        // Cont șters: sesiunea nu mai are ce ține.
+        if (!actual) return null;
+        if (user) {
+          token.v = actual.tokenVersiune;
+        } else if (((token.v as number | undefined) ?? 0) !== actual.tokenVersiune) {
+          // Versiunea se ia doar la conectare, niciodată la „update”: altfel un
+          // cookie furat s-ar putea reînnoi singur după schimbarea parolei.
+          return null;
         }
+        token.email = actual.email;
+        token.name = actual.name;
+        token.picture = actual.image;
+        token.verificatLa = acum;
       }
       return token;
     },

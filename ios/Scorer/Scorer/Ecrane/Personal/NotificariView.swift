@@ -75,9 +75,12 @@ struct NotificariView: View {
         .navigationBarTitleDisplayMode(.inline)
         .antetVerde("Notificări", titlu: "Ce e nou.", accent: "Pe scurt.")
         .toolbar {
+            #if DEBUG
+            // Doar pentru verificări în dezvoltare: în App Store nu apare.
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Test", systemImage: "bell.badge") { Task { await test() } }
             }
+            #endif
         }
         .alert("Notificare de test", isPresented: .init(get: { rezultatTest != nil }, set: { if !$0 { rezultatTest = nil } })) {
             Button("OK", role: .cancel) {}

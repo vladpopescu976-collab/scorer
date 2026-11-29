@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { auth } from "@/auth";
+import { MESAJ_NEPOTRIVIT, continutNepotrivit } from "@/lib/moderare";
+import { raporteazaRecenzia } from "@/lib/raportari-recenzii";
 import { prisma } from "@/lib/prisma";
 import { anuntaRaspunsLaRecenzie, anuntaRecenzieNoua } from "@/lib/notificari-recenzii";
 import { ActionError, fail, ok, toActionError, type ActionResult } from "@/lib/actions/result";
@@ -34,6 +36,7 @@ export async function submitReview(input: z.infer<typeof reviewSchema>): Promise
   try {
     const session = await requireSession();
     const data = reviewSchema.parse(input);
+    if (continutNepotrivit(data.comment)) return fail(MESAJ_NEPOTRIVIT);
 
     const booking = await prisma.booking.findUnique({
       where: { id: data.bookingId },
@@ -89,6 +92,7 @@ export async function replyToReview(input: z.infer<typeof replySchema>): Promise
       return fail("Doar proprietarul terenului poate răspunde la recenzii.");
     }
     const data = replySchema.parse(input);
+    if (continutNepotrivit(data.reply)) return fail(MESAJ_NEPOTRIVIT);
 
     const review = await prisma.review.findUnique({
       where: { id: data.reviewId },
@@ -109,5 +113,18 @@ export async function replyToReview(input: z.infer<typeof replySchema>): Promise
     return ok();
   } catch (error) {
     return toActionError("replyToReview", error);
+  }
+}
+
+/** Raportează o recenzie nepotrivită (orice utilizator conectat, o singură dată). */
+export async function raporteazaRecenzie(reviewId: string): Promise<ActionResult<{ ascunsa: boolean }>> {
+  try {
+    const session = await requireSession();
+    const id = z.string().min(1).parse(reviewId);
+    const rezultat = await raporteazaRecenzia(id, session.user.id);
+    if (rezultat.ascunsa) revalidatePath("/terenuri/[id]", "page");
+    return ok(rezultat);
+  } catch (error) {
+    return toActionError("raporteazaRecenzie", error);
   }
 }
