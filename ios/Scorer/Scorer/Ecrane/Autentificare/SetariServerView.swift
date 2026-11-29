@@ -25,8 +25,8 @@ struct SetariServerView: View {
                 Text("Adresa serverului")
             } footer: {
                 Text("""
-                    Pe simulator: 127.0.0.1:3000
-                    Pe telefon: adresa calculatorului în rețea, cea afișată de „npm run dev” la „Network”.
+                    Implicit: numele Mac-ului în rețea (Vlads-MacBook-Pro.local:3000), care merge în orice rețea, fără schimbări.
+                    Doar dacă nu merge: adresa afișată de „npm run dev” la „Network”.
                     """)
             }
 

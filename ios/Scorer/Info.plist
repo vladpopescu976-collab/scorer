@@ -15,8 +15,12 @@
 	<!-- ID-ul clientului Google de tip iOS. Gol = butonul Google nu apare. -->
 	<key>GoogleClientID</key>
 	<string></string>
+	<!-- Numele Mac-ului în rețeaua locală (Bonjour): rămâne același în orice
+	     rețea (Wi-Fi, hotspot), deci nu trebuie schimbat când se schimbă IP-ul.
+	     Merge și în simulator, și pe iPhone-ul din aceeași rețea.
+	     Înainte de App Store: adresa https de producție. -->
 	<key>ScorerApiURL</key>
-	<string>http://127.0.0.1:3000</string>
+	<string>http://Vlads-MacBook-Pro.local:3000</string>
 
 	<!-- Doar pentru dezvoltare: iOS blochează implicit HTTP-ul simplu.
 	     Excepțiile de mai jos permit doar serverul local; în producție,

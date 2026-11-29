@@ -1,7 +1,8 @@
 import Foundation
 
 enum Config {
-    private static let cheieServer = "scorer.adresaServer"
+    // Cheie nouă: adresele IP salvate înainte (de la o rețea veche) nu mai contează.
+    private static let cheieServer = "scorer.adresaServer.v2"
 
     /// Adresa scrisă în Info.plist, folosită până când utilizatorul pune alta.
     private static var adresaImplicita: String {
