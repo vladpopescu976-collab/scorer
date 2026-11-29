@@ -26,6 +26,7 @@ export function SelectorSportTeren({
   laSport,
   laTeren,
   className,
+  compact = false,
 }: {
   terenuri: TerenSelectabil[];
   sportAles: string;
@@ -33,6 +34,8 @@ export function SelectorSportTeren({
   laSport: (sport: string) => void;
   laTeren: (teren: string) => void;
   className?: string;
+  /** Fără etichetele „Sport” / „Teren” deasupra, pentru bara calendarului extins. */
+  compact?: boolean;
 }) {
   const sporturi = useMemo(() => {
     const numarate = new Map<string, number>();
@@ -55,8 +58,8 @@ export function SelectorSportTeren({
   return (
     <div className={cn("flex flex-wrap items-end gap-3", className)}>
       {maiMulteSporturi && (
-      <div className="min-w-[168px] flex-1 sm:flex-none">
-        <Label className="text-[11.5px] text-muted-foreground">Sport</Label>
+      <div className={cn("flex-1 sm:flex-none", compact ? "min-w-[150px]" : "min-w-[168px]")}>
+        {!compact && <Label className="text-[11.5px] text-muted-foreground">Sport</Label>}
         <Select
           value={sportAles}
           onValueChange={(valoare) => {
@@ -66,7 +69,7 @@ export function SelectorSportTeren({
             laTeren(TOATE);
           }}
         >
-          <SelectTrigger className="mt-1 w-full">
+          <SelectTrigger className={cn("w-full", !compact && "mt-1")}>
             {/* Fără funcția asta, Base UI afișează valoarea brută. */}
             <SelectValue>
               {(valoare) =>
@@ -86,10 +89,10 @@ export function SelectorSportTeren({
       </div>
       )}
 
-      <div className="min-w-[208px] flex-1 sm:flex-none">
-        <Label className="text-[11.5px] text-muted-foreground">Teren</Label>
+      <div className={cn("flex-1 sm:flex-none", compact ? "min-w-[190px]" : "min-w-[208px]")}>
+        {!compact && <Label className="text-[11.5px] text-muted-foreground">Teren</Label>}
         <Select value={terenAles} onValueChange={(valoare) => valoare && laTeren(valoare)}>
-          <SelectTrigger className="mt-1 w-full">
+          <SelectTrigger className={cn("w-full", !compact && "mt-1")}>
             <SelectValue>
               {(valoare) =>
                 valoare === TOATE

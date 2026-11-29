@@ -15,6 +15,8 @@ import {
   Hourglass,
   Globe,
   Lock,
+  Maximize2,
+  Minimize2,
   Phone,
   Plus,
   Trash2,
@@ -194,6 +196,17 @@ export function ScheduleClient({
   const [editingSlot, setEditingSlot] = useState<{ slot: BlockedSlot; terenNume: string } | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Calendarul extins: doar grila, pe tot ecranul, cu o bară mică de comenzi.
+  const [extins, setExtins] = useState(false);
+  // Cât e extins, pagina de dedesubt nu se mai derulează.
+  useEffect(() => {
+    if (!extins) return;
+    const inainte = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = inainte;
+    };
+  }, [extins]);
   // Ziua arată toate terenurile una lângă alta; săptămâna arată un singur
   // teren, cu cele șapte zile pe coloane, ca un calendar de perete.
   const [mod, setMod] = useState<"zi" | "saptamana">("zi");
@@ -384,6 +397,8 @@ export function ScheduleClient({
       } else if (tasta === "t") setSelectedDate(new Date());
       else if (tasta === "z") setMod("zi");
       else if (tasta === "s") setMod("saptamana");
+      else if (tasta === "f") setExtins((e) => !e);
+      else if (e.key === "Escape") setExtins(false);
     }
     window.addEventListener("keydown", laTasta);
     return () => window.removeEventListener("keydown", laTasta);
@@ -571,19 +586,69 @@ export function ScheduleClient({
           </p>
         </div>
       ) : (
-        <>
-          <Legenda />
+        <div
+          className={
+            extins
+              ? "fixed inset-0 z-50 flex flex-col gap-2 bg-background p-2 sm:p-3"
+              : "space-y-4"
+          }
+        >
+          {extins ? (
+            <BaraExtinsa
+              mod={mod}
+              setMod={setMod}
+              titlu={mod === "zi" ? `${weekdayFmt.format(selectedDate)}, ${longDateFmt.format(selectedDate)}` : `Săptămâna ${intervalSaptamana}`}
+              data={toDateInput(selectedDate)}
+              laData={(valoare) => {
+                const [an, luna, zi] = valoare.split("-").map(Number);
+                if (an && luna && zi) setSelectedDate(new Date(an, luna - 1, zi));
+              }}
+              inapoi={() => muta(-1)}
+              inainte={() => muta(1)}
+              azi={() => setSelectedDate(new Date())}
+              esteAcum={mod === "zi" ? isToday : saptamanaCurenta}
+              blocheaza={() => deschideBlocare(null)}
+              restrange={() => setExtins(false)}
+              selector={
+                <SelectorSportTeren
+                  compact
+                  terenuri={toateTerenurile}
+                  sportAles={sportAles}
+                  terenAles={terenAles}
+                  laSport={setSportAles}
+                  laTeren={setTerenAles}
+                />
+              }
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <Legenda />
+              <button
+                type="button"
+                onClick={() => setExtins(true)}
+                title="Calendarul pe tot ecranul (F)"
+                className="flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-[12px] font-semibold shadow-sm transition-colors hover:bg-muted"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                Extinde calendarul
+              </button>
+            </div>
+          )}
 
-          <p className="hidden text-center text-[11.5px] text-muted-foreground/80 md:block">
-            Apasă pe o oră liberă ca s-o ocupi · <Kbd>←</Kbd> <Kbd>→</Kbd> {mod === "zi" ? "ziua" : "săptămâna"} · <Kbd>T</Kbd> azi ·{" "}
-            <Kbd>Z</Kbd> / <Kbd>S</Kbd> zi sau săptămână
-          </p>
+          {!extins && (
+            <p className="hidden text-center text-[11.5px] text-muted-foreground/80 md:block">
+              Apasă pe o oră liberă ca s-o ocupi · <Kbd>←</Kbd> <Kbd>→</Kbd> {mod === "zi" ? "ziua" : "săptămâna"} · <Kbd>T</Kbd> azi ·{" "}
+              <Kbd>Z</Kbd> / <Kbd>S</Kbd> zi sau săptămână · <Kbd>F</Kbd> pe tot ecranul
+            </p>
+          )}
 
           {/* Grila se derulează în ea însăși: capul cu terenele/zilele și coloana
               orelor rămân pe loc, oricât ai derula. */}
           <div
             ref={grila}
-            className="max-h-[min(72vh,780px)] overflow-auto overscroll-contain rounded-2xl border bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04),0_14px_34px_-14px_rgba(0,0,0,0.12)]"
+            className={`overflow-auto overscroll-contain rounded-2xl border bg-background shadow-[0_1px_2px_rgba(0,0,0,0.04),0_14px_34px_-14px_rgba(0,0,0,0.12)] ${
+              extins ? "min-h-0 flex-1" : "max-h-[min(72vh,780px)]"
+            }`}
           >
             <div style={{ minWidth: mod === "zi" ? 120 + coloane.length * 180 : 56 + 7 * Math.max(76, fields.length * 46) }}>
               <div
@@ -873,7 +938,7 @@ export function ScheduleClient({
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
 
       {!ocupateInVedere && fields.length > 0 && (
@@ -889,7 +954,7 @@ export function ScheduleClient({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelected(null)}
-            className="fixed inset-0 z-40 flex items-end justify-center bg-black/30 p-4 sm:items-center"
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 p-4 sm:items-center"
           >
             <motion.div
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -1091,6 +1156,107 @@ function EtichetaFel({ fel }: { fel: FelInterval }) {
       <Icoana className="h-3 w-3" />
       {stil.eticheta}
     </span>
+  );
+}
+
+/**
+ * Bara de sus a calendarului extins: tot ce se poate schimba, pe un rând
+ * (sau două, pe ecran îngust), ca restul ecranului să rămână grilei.
+ */
+function BaraExtinsa({
+  mod,
+  setMod,
+  titlu,
+  data,
+  laData,
+  inapoi,
+  inainte,
+  azi,
+  esteAcum,
+  blocheaza,
+  restrange,
+  selector,
+}: {
+  mod: "zi" | "saptamana";
+  setMod: (mod: "zi" | "saptamana") => void;
+  titlu: string;
+  data: string;
+  laData: (valoare: string) => void;
+  inapoi: () => void;
+  inainte: () => void;
+  azi: () => void;
+  esteAcum: boolean;
+  blocheaza: () => void;
+  restrange: () => void;
+  selector: React.ReactNode;
+}) {
+  const buton =
+    "flex h-8 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-background px-2 py-1.5 shadow-sm">
+      <p className="min-w-0 flex-1 truncate px-1.5 font-heading text-[15px] font-semibold capitalize first-letter:uppercase">
+        {titlu}
+      </p>
+
+      <div className="flex items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
+        <button type="button" onClick={inapoi} className={buton} title={mod === "zi" ? "Ziua anterioară" : "Săptămâna anterioară"}>
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={azi}
+          className={`${buton} ${esteAcum ? "bg-primary/10 text-primary" : ""}`}
+        >
+          Azi
+        </button>
+        <input
+          type="date"
+          value={data}
+          onChange={(e) => laData(e.target.value)}
+          aria-label="Alege ziua"
+          className="h-8 rounded-full bg-transparent px-2 text-[12.5px] tabular-nums outline-none hover:bg-muted"
+        />
+        <button type="button" onClick={inainte} className={buton} title={mod === "zi" ? "Ziua următoare" : "Săptămâna următoare"}>
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 rounded-full bg-muted/60 p-0.5">
+        {(["zi", "saptamana"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMod(m)}
+            className={`h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors ${
+              mod === m ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {m === "zi" ? "Zi" : "Săptămână"}
+          </button>
+        ))}
+      </div>
+
+      {selector}
+
+      <button
+        type="button"
+        onClick={blocheaza}
+        className="flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-[12.5px] font-semibold text-primary-foreground hover:opacity-90"
+      >
+        <Plus className="h-3.5 w-3.5" />
+        Blochează ore
+      </button>
+
+      <button
+        type="button"
+        onClick={restrange}
+        title="Înapoi la pagină (Esc)"
+        className="flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold transition-colors hover:bg-muted"
+      >
+        <Minimize2 className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Restrânge</span>
+      </button>
+    </div>
   );
 }
 
