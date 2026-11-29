@@ -65,6 +65,41 @@ struct CalendarView: View {
         return Array(deschidere..<inchidere)
     }
 
+    /// Fiecare teren afișat are coloana lui, mereu în aceeași ordine (după nume,
+    /// „Teren 5+1” înaintea lui „Teren 7+1”), în fiecare zi și în ambele
+    /// vizualizări. Înainte, blocurile se așezau după cine începea primul, iar
+    /// același teren apărea când în stânga, când în dreapta.
+    private var coloaneTeren: [Teren] {
+        terenuriAfisate.sorted { $0.nume.localizedStandardCompare($1.nume) == .orderedAscending }
+    }
+
+    /// Se văd mai multe terenuri odată, deci calendarul se împarte pe coloane.
+    private var peTerenuri: Bool { coloaneTeren.count > 1 }
+
+    /// Numele terenului fără baza din față: „Juniorul BT — Teren 7+1” devine
+    /// „Teren 7+1”. Baza e aceeași pentru toate coloanele.
+    private func numeColoana(_ teren: Teren) -> String {
+        let parte = teren.nume.components(separatedBy: " — ").last ?? teren.nume
+        return parte.trimmingCharacters(in: .whitespaces).isEmpty ? teren.nume : parte
+    }
+
+    /// Și mai scurt, pentru coloanele înguste: „Teren 7+1” devine „7+1”.
+    private func numeColoanaScurt(_ teren: Teren) -> String {
+        let nume = numeColoana(teren)
+        let fara = nume.replacingOccurrences(of: "Teren ", with: "", options: [.caseInsensitive, .anchored])
+        return fara.isEmpty ? nume : fara
+    }
+
+    /// Coloanele alternează nuanța, ca terenurile să se despartă dintr-o privire.
+    private func fundalColoana(_ index: Int) -> Color {
+        index.isMultiple(of: 2) ? Tema.fisa : Tema.accent.opacity(0.07)
+    }
+
+    /// Ora e în programul terenului.
+    private func deschis(_ teren: Teren, _ ora: Int) -> Bool {
+        ora >= teren.oraDeschidere && ora < teren.oraInchidere
+    }
+
     /// Primul teren afișat care e deschis și liber la ora asta, pentru „ocupă ora”.
     private func terenLiber(_ zi: Date, _ ora: Int) -> Teren? {
         terenuriAfisate.first { teren in
@@ -418,6 +453,7 @@ struct CalendarView: View {
     }
 
     private var antetZile: some View {
+        VStack(spacing: 0) {
         HStack(spacing: 3) {
             Color.clear.frame(width: latimeOre, height: 1)
             ForEach(zile, id: \.self) { zi in
@@ -449,6 +485,37 @@ struct CalendarView: View {
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 6)
+        if peTerenuri { antetTerenuriSaptamana }
+        }
+    }
+
+    /// Sub fiecare zi, numele terenului din fiecare coloană, cu aceeași nuanță
+    /// ca a coloanei de dedesubt.
+    private var antetTerenuriSaptamana: some View {
+        HStack(spacing: 3) {
+            Color.clear.frame(width: latimeOre, height: 1)
+            ForEach(zile, id: \.self) { _ in
+                HStack(spacing: 0) {
+                    ForEach(Array(coloaneTeren.enumerated()), id: \.element.id) { index, teren in
+                        ViewThatFits(in: .horizontal) {
+                            Text(numeColoana(teren)).padding(.horizontal, 3)
+                            Text(numeColoanaScurt(teren)).padding(.horizontal, 1)
+                        }
+                        .font(.system(size: lat ? 10.5 : 8, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 3)
+                        .background(fundalColoana(index))
+                    }
+                }
+                .clipShape(.rect(cornerRadius: 5, style: .continuous))
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.bottom, 2)
     }
 
     // MARK: - Grila
@@ -483,19 +550,40 @@ struct CalendarView: View {
     private func coloanaZi(_ zi: Date) -> some View {
         // Fundalul: o casetă goală pe fiecare oră, apăsabilă dacă e liberă.
         // Peste el, evenimentele desenate ca blocuri continue.
+        // Cu mai multe terenuri, fiecare oră e împărțită în câte o casetă pe
+        // teren: apăsarea ocupă ora exact pe terenul coloanei.
         VStack(spacing: 0) {
             ForEach(ore, id: \.self) { ora in
-                Button {
-                    deschideCelula(zi, ora)
-                } label: {
-                    Rectangle()
-                        .fill(Tema.fisa)
-                        .frame(height: inaltimeOra - 2)
-                        .overlay(alignment: .top) {
-                            Rectangle().fill(.secondary.opacity(0.10)).frame(height: 1)
+                HStack(spacing: 0) {
+                    if coloaneTeren.isEmpty {
+                        Button { deschideCelula(zi, ora) } label: { Rectangle().fill(Tema.fisa) }
+                            .buttonStyle(.plain)
+                    }
+                    ForEach(Array(coloaneTeren.enumerated()), id: \.element.id) { index, teren in
+                        let liber = deschis(teren, ora)
+                        Button {
+                            deschideCelula(zi, ora, teren: teren)
+                        } label: {
+                            Rectangle()
+                                .fill(fundalColoana(index))
+                                .overlay {
+                                    // Ora în afara programului terenului: gri, neapăsabilă.
+                                    if !liber { Rectangle().fill(.secondary.opacity(0.12)) }
+                                }
+                                .overlay(alignment: .leading) {
+                                    if index > 0 {
+                                        Rectangle().fill(.secondary.opacity(0.18)).frame(width: 0.5)
+                                    }
+                                }
                         }
+                        .buttonStyle(.plain)
+                        .disabled(!liber)
+                    }
                 }
-                .buttonStyle(.plain)
+                .frame(height: inaltimeOra - 2)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(.secondary.opacity(0.10)).frame(height: 1)
+                }
                 .padding(.bottom, 2)
             }
         }
@@ -514,14 +602,15 @@ struct CalendarView: View {
     /// jumătate din diferența de înălțime și apărea peste alte ore.
     private func blocuri(_ zi: Date) -> some View {
         let lista = evenimenteVizibile(zi)
-        let asezare = benzi(lista)
+        let locuri = asezare(lista)
         return GeometryReader { geo in
         ZStack(alignment: .topLeading) {
             ForEach(lista, id: \.eveniment.id) { eveniment, start, durata in
                 let sus = CGFloat(start - (ore.first ?? 0)) * inaltimeOra
                 let inaltime = max(CGFloat(durata) * inaltimeOra - 4, 22)
-                let poz = asezare[eveniment.id] ?? (banda: 0, din: 1)
-                let felie = geo.size.width / CGFloat(poz.din)
+                let loc = locuri[eveniment.id] ?? Loc(x: 0, latime: 1)
+                let felie = geo.size.width * loc.latime
+                let ingust = loc.latime < 1
 
                 Button {
                     evenimentAles = eveniment
@@ -583,8 +672,8 @@ struct CalendarView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .frame(width: max(felie - (poz.din > 1 ? 2 : 0), 8))
-                .offset(x: CGFloat(poz.banda) * felie, y: sus)
+                .frame(width: max(felie - (ingust ? 2 : 0), 6))
+                .offset(x: loc.x * geo.size.width + (ingust ? 1 : 0), y: sus)
             }
         }
         }
@@ -619,7 +708,8 @@ struct CalendarView: View {
                     .multilineTextAlignment(.leading)
                     .minimumScaleFactor(0.85)
             }
-            if let teren = eveniment.teren, randuri > 1 {
+            // Cu terenurile pe coloane, terenul îl spune deja coloana.
+            if let teren = eveniment.teren, randuri > 1, !peTerenuri {
                 // „Juniorul BT — Teren 5+1” devine „Teren 5+1”: baza e aceeași
                 // pe toate blocurile, doar terenul diferă.
                 let scurt = teren.components(separatedBy: " — ").last ?? teren
@@ -709,14 +799,18 @@ struct CalendarView: View {
 
     private var agendaZilei: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 10) {
+            LazyVStack(alignment: .leading, spacing: 10, pinnedViews: .sectionHeaders) {
                 rezumatZi
 
-                ZStack(alignment: .topLeading) {
-                    randuriLibere
-                    blocuriZi
+                Section {
+                    ZStack(alignment: .topLeading) {
+                        randuriLibere
+                        blocuriZi
+                    }
+                    .overlay(alignment: .top) { liniaAcumZi }
+                } header: {
+                    if peTerenuri { antetTerenuriZi }
                 }
-                .overlay(alignment: .top) { liniaAcumZi }
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
@@ -755,65 +849,140 @@ struct CalendarView: View {
     private var randuriLibere: some View {
         VStack(spacing: 0) {
             ForEach(ore, id: \.self) { ora in
-                Button {
-                    deschideCelula(ziAleasa, ora)
-                } label: {
-                    HStack(spacing: 10) {
-                        Text(String(format: "%02d:00", ora))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .frame(width: 44, alignment: .leading)
+                HStack(spacing: 10) {
+                    Text(String(format: "%02d:00", ora))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .leading)
 
-                        HStack {
-                            Text("Liber")
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
-                            Spacer()
-                            Image(systemName: "plus")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.tertiary)
+                    // O casetă pe teren, în coloana lui; apăsarea ocupă ora
+                    // exact pe terenul acela.
+                    HStack(spacing: 4) {
+                        if coloaneTeren.isEmpty {
+                            Button { deschideCelula(ziAleasa, ora) } label: { casetaLibera(index: 0, deschis: true) }
+                                .buttonStyle(.plain)
                         }
-                        .padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: inaltimeOraZi - 6)
-                        .background(Tema.fisa, in: .rect(cornerRadius: 12, style: .continuous))
+                        ForEach(Array(coloaneTeren.enumerated()), id: \.element.id) { index, teren in
+                            let liber = deschis(teren, ora)
+                            Button {
+                                deschideCelula(ziAleasa, ora, teren: teren)
+                            } label: {
+                                casetaLibera(index: index, deschis: liber)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!liber)
+                        }
                     }
-                    .frame(height: inaltimeOraZi)
                 }
-                .buttonStyle(.plain)
+                .frame(height: inaltimeOraZi)
             }
         }
+    }
+
+    private func casetaLibera(index: Int, deschis: Bool) -> some View {
+        HStack {
+            Text(deschis ? "Liber" : "Închis")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            if deschis {
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
+        .frame(height: inaltimeOraZi - 6)
+        .background(fundalColoana(index), in: .rect(cornerRadius: 12, style: .continuous))
+        .overlay {
+            if !deschis {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.secondary.opacity(0.10))
+            }
+        }
+        .contentShape(.rect)
+    }
+
+    /// Numele terenurilor deasupra coloanelor din ziua aleasă; rămâne sus cât
+    /// se derulează orele.
+    private var antetTerenuriZi: some View {
+        HStack(spacing: 4) {
+            Color.clear.frame(width: 50, height: 1)
+            ForEach(Array(coloaneTeren.enumerated()), id: \.element.id) { index, teren in
+                ViewThatFits(in: .horizontal) {
+                    Text(numeColoana(teren)).padding(.horizontal, 8)
+                    Text(numeColoanaScurt(teren)).padding(.horizontal, 2)
+                }
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(fundalColoana(index), in: .capsule)
+                .overlay { Capsule().strokeBorder(.secondary.opacity(0.12)) }
+            }
+        }
+        .padding(.vertical, 6)
+        .background(Tema.fundal)
     }
 
     /// Blocurile ocupate, desenate peste rânduri: unul singur, înalt cât
     /// durata lui, cu ora de început și cea de final scrise pe el.
     private var blocuriZi: some View {
         let lista = evenimenteVizibile(ziAleasa)
-        let asezare = benzi(lista)
+        let locuri = asezare(lista)
         return GeometryReader { geo in
             // Lăsăm loc pentru coloana cu ore, ca blocul să înceapă exact în
-            // dreptul orei lui. Cele suprapuse (alt teren, aceeași oră) împart lățimea.
-            let latime = max(geo.size.width - 54, 1)
+            // dreptul orei lui. Fiecare teren are coloana lui, ca rândurile de
+            // dedesubt (separate prin 4pt); +4 pune marginile pe aceleași linii.
+            let latime = max(geo.size.width - 54, 1) + 4
             ZStack(alignment: .topLeading) {
                 ForEach(lista, id: \.eveniment.id) { eveniment, start, durata in
                     let sus = CGFloat(start - (ore.first ?? 0)) * inaltimeOraZi
                     let inaltime = CGFloat(durata) * inaltimeOraZi - 6
-                    let poz = asezare[eveniment.id] ?? (banda: 0, din: 1)
-                    let felie = latime / CGFloat(poz.din)
+                    let loc = locuri[eveniment.id] ?? Loc(x: 0, latime: 1)
 
                     Button {
                         evenimentAles = eveniment
                     } label: {
-                        BlocZi(eveniment: eveniment, inaltime: inaltime)
-                            .frame(width: max(felie - (poz.din > 1 ? 4 : 0), 10), height: inaltime)
+                        BlocZi(eveniment: eveniment, inaltime: inaltime, peColoane: peTerenuri)
+                            .frame(width: max(loc.latime * latime - 4, 10), height: inaltime)
                     }
                     .buttonStyle(.plain)
-                    .offset(x: 54 + CGFloat(poz.banda) * felie, y: sus)
+                    .offset(x: 54 + loc.x * latime, y: sus)
                 }
             }
         }
         // Fără înălțimea întreagă, grupul se strânge pe blocuri și le mută.
         .frame(height: CGFloat(ore.count) * inaltimeOraZi, alignment: .top)
+    }
+
+    /// Locul unui bloc în coloana zilei, ca fracții din lățimea ei.
+    struct Loc {
+        let x: CGFloat
+        let latime: CGFloat
+    }
+
+    /// Unde stă fiecare bloc. Cu mai multe terenuri, în coloana terenului lui;
+    /// în coloana unui teren (sau cu un singur teren), intervalele care se
+    /// suprapun stau unul lângă altul.
+    private func asezare(_ lista: [(eveniment: Eveniment, start: Int, durata: Int)]) -> [String: Loc] {
+        let coloane = coloaneTeren
+        guard coloane.count > 1 else {
+            return benzi(lista).mapValues { Loc(x: CGFloat($0.banda) / CGFloat($0.din), latime: 1 / CGFloat($0.din)) }
+        }
+        let n = CGFloat(coloane.count)
+        var rezultat: [String: Loc] = [:]
+        for (index, teren) in coloane.enumerated() {
+            for (id, poz) in benzi(lista.filter { $0.eveniment.terenId == teren.id }) {
+                rezultat[id] = Loc(
+                    x: (CGFloat(index) + CGFloat(poz.banda) / CGFloat(poz.din)) / n,
+                    latime: 1 / (n * CGFloat(poz.din))
+                )
+            }
+        }
+        return rezultat
     }
 
     /// Banda fiecărui interval și câte benzi are grupul lui: intervalele care se
@@ -1059,6 +1228,15 @@ struct CalendarView: View {
         } else {
             arataBlocare = true
         }
+    }
+
+    /// Ora liberă apăsată în coloana unui teren: o ocupă pe terenul acela.
+    private func deschideCelula(_ zi: Date, _ ora: Int, teren: Teren) {
+        let ocupat = evenimente(zi).contains {
+            $0.terenId == teren.id && ora >= $0.oraStart && ora < $0.oraStart + $0.durataOre
+        }
+        guard !ocupat, deschis(teren, ora) else { return }
+        celulaLibera = CelulaLibera(zi: zi, ora: ora, terenId: teren.id)
     }
 
     /// Câte ore la rând sunt libere de la ora aleasă — limita pentru durată.
@@ -1532,9 +1710,12 @@ private struct IntervalNou: View {
 private struct BlocZi: View {
     let eveniment: CalendarView.Eveniment
     let inaltime: CGFloat
+    /// Terenurile stau pe coloane: blocul e mai îngust, iar terenul îl spune
+    /// capul coloanei, deci nu se mai scrie pe bloc.
+    var peColoane = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: peColoane ? 8 : 10) {
             // Muchia plină leagă vizual toate orele blocului.
             RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                 .fill(eveniment.culoare)
@@ -1542,29 +1723,18 @@ private struct BlocZi: View {
                 .padding(.vertical, 8)
 
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(eveniment.interval)
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(eveniment.culoareText)
-                    Text(eveniment.durataText)
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(eveniment.culoare.opacity(0.16), in: .capsule)
-                        .foregroundStyle(eveniment.culoareText)
-                    if let impartire = eveniment.impartire {
-                        // Nota împărțită: câți au plătit, direct pe bloc.
-                        Label("\(impartire.platite)/\(impartire.numarParti)", systemImage: "person.3.fill")
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Color.orange.opacity(0.16), in: .capsule)
-                            .foregroundStyle(impartire.stare == "COMPLETA" ? Tema.accent : .orange)
-                    }
+                // Intervalul întreg, cu durata, dacă încape; altfel doar
+                // intervalul, iar în coloana cea mai îngustă „09–11”.
+                ViewThatFits(in: .horizontal) {
+                    randInterval(eveniment.interval, cuDetalii: true)
+                    randInterval(eveniment.interval, cuDetalii: false)
+                    randInterval(eveniment.intervalScurt, cuDetalii: false)
                 }
 
                 (Text(eveniment.titlu).foregroundStyle(.primary)
-                 + Text(eveniment.teren.map { " · \($0)" } ?? "").foregroundStyle(.secondary))
+                 + Text(peColoane ? "" : (eveniment.teren.map { " · \($0)" } ?? "")).foregroundStyle(.secondary))
                     .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(peColoane && inaltime > 70 ? 2 : 1)
 
                 // Sub 90pt (o oră) rândurile de mai jos nu mai încap fără să
                 // se înghesuie, așa că le arătăm doar la blocurile mai lungi.
@@ -1584,12 +1754,15 @@ private struct BlocZi: View {
             }
             .padding(.vertical, 8)
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.tertiary)
-                .padding(.top, 12)
-                .padding(.trailing, 10)
+            if !peColoane {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 12)
+                    .padding(.trailing, 10)
+            }
         }
+        .padding(.trailing, peColoane ? 6 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: inaltime, alignment: .top)
         // Blocul stă peste rândurile goale ale orelor, deci fundalul trebuie
@@ -1610,6 +1783,32 @@ private struct BlocZi: View {
                         dash: eveniment.inAsteptare ? [4, 3] : []
                     )
                 )
+        }
+    }
+
+    private func randInterval(_ text: String, cuDetalii: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(text)
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(eveniment.culoareText)
+                .fixedSize()
+            if cuDetalii {
+                Text(eveniment.durataText)
+                    .font(.caption2.weight(.medium))
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(eveniment.culoare.opacity(0.16), in: .capsule)
+                    .foregroundStyle(eveniment.culoareText)
+                    .fixedSize()
+                if let impartire = eveniment.impartire {
+                    // Nota împărțită: câți au plătit, direct pe bloc.
+                    Label("\(impartire.platite)/\(impartire.numarParti)", systemImage: "person.3.fill")
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color.orange.opacity(0.16), in: .capsule)
+                        .foregroundStyle(impartire.stare == "COMPLETA" ? Tema.accent : .orange)
+                        .fixedSize()
+                }
+            }
         }
     }
 }
