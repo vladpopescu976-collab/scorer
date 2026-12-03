@@ -4,18 +4,15 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { aziInRomania, clockInAppZone, toDateInput, ziCaText } from "@/lib/datetime";
 
 export type HeatInterval = { fieldId: string; startTime: Date; endTime: Date };
 export type HeatField = { id: string; openingHour: number; closingHour: number };
 
 const WEEKDAYS = ["lu", "ma", "mi", "jo", "vi", "sâ", "du"];
 
-function startOfDay(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-function dayKey(d: Date) {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
+/** Cheia unei zile din calendar („2026-08-16”), aceeași formă ca ziua unei rezervări. */
+const dayKey = ziCaText;
 /** Luni = 0, ca în calendarele românești. */
 function weekdayIndex(d: Date) {
   return (d.getDay() + 6) % 7;
@@ -43,23 +40,16 @@ function occupancyByDay(
     const field = fieldById.get(item.fieldId);
     if (!field) continue;
 
-    // O rezervare poate trece peste miezul nopții, deci o împărțim pe zile.
-    let cursor = startOfDay(item.startTime);
-    const last = startOfDay(new Date(item.endTime.getTime() - 1));
+    // Ziua și orele în România, oricare ar fi fusul browserului. Ce trece de
+    // miezul nopții se taie la programul terenului, care se termină în aceeași zi.
+    const { hour, minute } = clockInAppZone(item.startTime);
+    const start = hour + minute / 60;
+    const end = start + (item.endTime.getTime() - item.startTime.getTime()) / 3_600_000;
+    const overlap = Math.max(0, Math.min(end, field.closingHour) - Math.max(start, field.openingHour));
 
-    while (cursor <= last) {
-      const openFrom = new Date(cursor).setHours(field.openingHour, 0, 0, 0);
-      const openTo = new Date(cursor).setHours(field.closingHour, 0, 0, 0);
-
-      const from = Math.max(item.startTime.getTime(), openFrom);
-      const to = Math.min(item.endTime.getTime(), openTo);
-      const overlap = Math.max(0, to - from) / 3_600_000;
-
-      if (overlap > 0) {
-        const key = dayKey(cursor);
-        hours.set(key, (hours.get(key) ?? 0) + overlap);
-      }
-      cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+    if (overlap > 0) {
+      const key = toDateInput(item.startTime);
+      hours.set(key, (hours.get(key) ?? 0) + overlap);
     }
   }
 
@@ -102,7 +92,7 @@ export function DayHeatPicker({
   const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const leading = weekdayIndex(firstOfMonth);
-  const today = startOfDay(new Date());
+  const today = aziInRomania();
   const selectedKey = dayKey(selectedDate);
 
   return (

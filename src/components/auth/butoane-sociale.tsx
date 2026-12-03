@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import type { Role } from "@prisma/client";
@@ -54,17 +53,15 @@ export function ButoaneSociale({
 }) {
   const [seIncarca, setSeIncarca] = useState<string | null>(null);
   function porneste(furnizor: "google" | "apple") {
-    // Butoanele se văd mereu; până se pun cheile, apăsarea explică de ce nu merge.
-    if (!(furnizor === "google" ? google : apple)) {
-      toast.error(
-        `Autentificarea cu ${furnizor === "google" ? "Google" : "Apple"} nu este încă activată.`,
-      );
-      return;
-    }
     setSeIncarca(furnizor);
     document.cookie = `scorer_tip=${role === "BUSINESS" ? "business" : "personal"}; path=/; max-age=900; samesite=lax`;
     signIn(furnizor, { redirectTo: "/dupa-autentificare" });
   }
+
+  // Doar furnizorii configurați (cu chei pe server). Înainte butoanele se vedeau
+  // mereu și spuneau „nu este încă activată” la apăsare: primul contact al unui
+  // utilizator nou era o funcție care nu merge.
+  if (!google && !apple) return null;
 
   return (
     <div className="space-y-4">
@@ -73,8 +70,8 @@ export function ButoaneSociale({
         sau continuă cu
         <span className="h-px flex-1 bg-border" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        {
+      <div className={`grid gap-3 ${google && apple ? "grid-cols-2" : "grid-cols-1"}`}>
+        {google && (
           <Button
             type="button"
             variant="outline"
@@ -89,8 +86,8 @@ export function ButoaneSociale({
             )}
             Google
           </Button>
-        }
-        {
+        )}
+        {apple && (
           <Button
             type="button"
             variant="outline"
@@ -105,7 +102,7 @@ export function ButoaneSociale({
             )}
             Apple
           </Button>
-        }
+        )}
       </div>
       <p className="text-center text-xs text-muted-foreground">
         Continuând, accepți termenii și politica de confidențialitate.

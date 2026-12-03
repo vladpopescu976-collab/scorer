@@ -9,6 +9,7 @@ import { outsideOpeningHours } from "@/lib/availability";
 import { anuntaRezervare } from "@/lib/emailuri/rezervari";
 import { statusLaCreare } from "@/lib/confirmare-automata";
 import { calculeazaPretul } from "@/lib/pret-rezervare";
+import { filtruPerioada } from "@/lib/api/perioada";
 import { linieDeSalvat, optiuneDinTeren } from "@/lib/optiuni-teren";
 
 export const maxDuration = 60;
@@ -34,7 +35,8 @@ export async function GET(request: Request) {
 
     if (sesiune.role === "BUSINESS") {
       const rezervari = await prisma.booking.findMany({
-        where: { field: { ownerId: sesiune.userId } },
+        // Cu ?de=…&pana=…, doar perioada cerută (calendarul, lista recentă).
+        where: { field: { ownerId: sesiune.userId }, ...filtruPerioada(request) },
         // Cea mai nouă cerere sus: o rezervare făcută acum apare prima.
         orderBy: { createdAt: "desc" },
         include: {

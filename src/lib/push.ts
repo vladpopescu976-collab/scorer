@@ -11,14 +11,18 @@ import { prisma } from "@/lib/prisma";
  * - APNS_TEAM_ID: Team ID-ul contului de dezvoltator
  * - APNS_PRIVATE_KEY: conținutul fișierului .p8 (cu rândurile lui)
  * - APNS_BUNDLE_ID: implicit ro.scorer.app
- * - APNS_PRODUCTION: "1" pentru aplicația din App Store / TestFlight;
- *   lipsă = mediul de dezvoltare (aplicația pornită din Xcode)
+ * - APNS_PRODUCTION: doar pentru telefoanele cu aplicația veche, care nu își
+ *   spun mediul: "1" = App Store / TestFlight. Aplicația nouă trimite mediul
+ *   odată cu tokenul, iar serverul alege singur serverul Apple potrivit.
  *
  * Fără cheie, nu se trimite nimic și nu se strică nimic.
  */
 
 const BUNDLE = process.env.APNS_BUNDLE_ID || "ro.scorer.app";
-const GAZDA = process.env.APNS_PRODUCTION === "1" ? "https://api.push.apple.com" : "https://api.sandbox.push.apple.com";
+const GAZDA_PRODUCTIE = "https://api.push.apple.com";
+const GAZDA_TEST = "https://api.sandbox.push.apple.com";
+/** Mediul presupus pentru tokenurile trimise fără el (aplicația veche). */
+const PRODUCTIE_IMPLICIT = process.env.APNS_PRODUCTION === "1";
 
 export const pushConfigurat = Boolean(
   process.env.APNS_KEY_ID && process.env.APNS_TEAM_ID && process.env.APNS_PRIVATE_KEY
@@ -88,35 +92,46 @@ export async function trimiteNotificare(userId: string, n: Notificare): Promise<
   }
   if (!pushConfigurat) return;
   try {
-    const dispozitive = await prisma.dispozitivPush.findMany({ where: { userId }, select: { token: true } });
+    const dispozitive = await prisma.dispozitivPush.findMany({
+      where: { userId },
+      select: { token: true, productie: true },
+    });
     if (dispozitive.length === 0) return;
 
     const jwt = await jwtApple();
-    const sesiune = http2.connect(GAZDA);
-    sesiune.on("error", (err) => console.error("[push] conexiune APNs:", err));
-    try {
-      for (const { token } of dispozitive) {
-        const cod = await trimiteLaUnul(sesiune, jwt, token, n);
-        // 410 / 400: tokenul nu mai e valid (aplicație ștearsă, alt mediu).
-        if (cod === 410 || cod === 400) {
-          await prisma.dispozitivPush.delete({ where: { token } }).catch(() => {});
-        } else if (cod !== 200) {
-          console.error(`[push] APNs a răspuns ${cod} pentru ${token.slice(0, 8)}…`);
+    // Fiecare token merge la serverul Apple al mediului lui: App Store și
+    // TestFlight la cel de producție, aplicația din Xcode la cel de test.
+    for (const productie of [true, false]) {
+      const aleMediului = dispozitive.filter((d) => d.productie === productie);
+      if (aleMediului.length === 0) continue;
+      const sesiune = http2.connect(productie ? GAZDA_PRODUCTIE : GAZDA_TEST);
+      sesiune.on("error", (err) => console.error("[push] conexiune APNs:", err));
+      try {
+        for (const { token } of aleMediului) {
+          const cod = await trimiteLaUnul(sesiune, jwt, token, n);
+          // 410 / 400: tokenul nu mai e valid (aplicație ștearsă, alt mediu).
+          if (cod === 410 || cod === 400) {
+            await prisma.dispozitivPush.delete({ where: { token } }).catch(() => {});
+          } else if (cod !== 200) {
+            console.error(`[push] APNs a răspuns ${cod} pentru ${token.slice(0, 8)}…`);
+          }
         }
+      } finally {
+        sesiune.close();
       }
-    } finally {
-      sesiune.close();
     }
   } catch (eroare) {
     console.error("[push]", eroare);
   }
 }
 
-export async function inregistreazaDispozitiv(userId: string, token: string) {
+/** `productie` lipsă = aplicația veche, care nu-și spune mediul: APNS_PRODUCTION decide. */
+export async function inregistreazaDispozitiv(userId: string, token: string, productie?: boolean) {
+  const mediu = productie ?? PRODUCTIE_IMPLICIT;
   await prisma.dispozitivPush.upsert({
     where: { token },
-    create: { token, userId },
-    update: { userId },
+    create: { token, userId, productie: mediu },
+    update: { userId, productie: mediu },
   });
 }
 

@@ -54,6 +54,16 @@ export function toTimeInput(value: Date): string {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
+/**
+ * Ziua de azi în România, ca dată de calendar a paginii (anul, luna și ziua
+ * citite cu getFullYear/getMonth/getDate). Un browser din alt fus orar
+ * (un proprietar plecat din țară) vede tot ziua de la noi, nu pe a lui.
+ */
+export function aziInRomania(): Date {
+  const [an, luna, zi] = toDateInput(new Date()).split("-").map(Number);
+  return new Date(an, luna - 1, zi);
+}
+
 /** Ziua aleasă într-un calendar din pagină, ca text: „2026-08-16”. */
 export function ziCaText(value: Date): string {
   const luna = String(value.getMonth() + 1).padStart(2, "0");

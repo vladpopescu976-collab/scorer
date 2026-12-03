@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { expiraImpartirile } from "@/lib/impartire-plata";
+import { expiraImpartirileRar } from "@/lib/expirari";
 import { cereAutentificare, eroareNeasteptata, raspuns } from "@/lib/api/raspuns";
 import { clientulRezervarii } from "@/lib/client-rezervare";
 import { pushConfigurat } from "@/lib/push";
@@ -22,8 +22,9 @@ export async function GET(request: Request) {
     const { eroare: refuz, sesiune } = await cereAutentificare(request);
     if (refuz) return refuz;
     // Aplicația întreabă des: bun prilej să închidem split the bill-urile expirate,
-    // ca notificările „terenul e disponibil” să plece la timp.
-    await expiraImpartirile().catch(() => 0);
+    // ca notificările „terenul e disponibil” să plece la timp. Cel mult o dată pe
+    // minut pe server, nu la fiecare cerere; restul îl face sarcina programată.
+    await expiraImpartirileRar();
 
     const dupa = new URL(request.url).searchParams.get("dupa");
     const data = dupa ? new Date(dupa) : null;

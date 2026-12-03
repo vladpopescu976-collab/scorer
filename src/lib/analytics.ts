@@ -1,4 +1,5 @@
 import type { BookingStatus, SportType } from "@prisma/client";
+import { toDateInput } from "@/lib/datetime";
 
 export type AnalyticsBooking = {
   id: string;
@@ -22,22 +23,22 @@ function durationHours(b: AnalyticsBooking) {
 }
 
 function isSameMonth(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+  return isoDate(a).slice(0, 7) === isoDate(b).slice(0, 7);
 }
 
-// Gruparea pe zile trebuie făcută în fusul utilizatorului. Cu `toISOString()`
-// o rezervare de la 01:00 noaptea cădea în ziua precedentă (UTC), deci apărea
-// în grafic într-o zi, iar în listă în alta.
-function isoDate(d: Date) {
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
-}
+// Gruparea pe zile se face în ora României, oricare ar fi fusul mașinii: pe
+// Vercel serverul e pe UTC, deci o rezervare de la 01:00 noaptea cădea în ziua
+// precedentă, iar într-un browser din alt fus orar, în altă zi decât în listă.
+const isoDate = toDateInput;
 
-function addDays(d: Date, days: number) {
-  const copy = new Date(d);
-  copy.setDate(copy.getDate() + days);
-  return copy;
+/**
+ * Ziua de azi din România minus `days`, ca „2026-08-16”. Socotim pe o dată
+ * fixată la prânz UTC, ca schimbarea orei de vară să nu sară sau să dubleze o zi.
+ */
+function ziInUrma(now: Date, days: number): { iso: string; data: Date } {
+  const [an, luna, zi] = isoDate(now).split("-").map(Number);
+  const data = new Date(Date.UTC(an, luna - 1, zi - days, 12));
+  return { iso: data.toISOString().slice(0, 10), data };
 }
 
 export function computeKpis(bookings: AnalyticsBooking[], fields: AnalyticsField[], now = new Date()) {
@@ -50,7 +51,7 @@ export function computeKpis(bookings: AnalyticsBooking[], fields: AnalyticsField
   const totalBookings = bookings.length;
   const occupiedHours = confirmed.reduce((sum, b) => sum + durationHours(b), 0);
 
-  const last7 = Array.from({ length: 7 }, (_, i) => isoDate(addDays(now, -i)));
+  const last7 = Array.from({ length: 7 }, (_, i) => ziInUrma(now, i).iso);
   const confirmedLast7Hours = confirmed
     .filter((b) => last7.includes(isoDate(b.startTime)))
     .reduce((sum, b) => sum + durationHours(b), 0);
@@ -64,11 +65,11 @@ export function computeKpis(bookings: AnalyticsBooking[], fields: AnalyticsField
 }
 
 export function revenueSeries(bookings: AnalyticsBooking[], days: number, now = new Date()) {
-  const fmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short" });
+  // Data e la prânz UTC (vezi ziInUrma): eticheta se scrie în UTC, ca să rămână ziua ei.
+  const fmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", timeZone: "UTC" });
   const series = [];
   for (let i = days - 1; i >= 0; i--) {
-    const date = addDays(now, -i);
-    const iso = isoDate(date);
+    const { iso, data: date } = ziInUrma(now, i);
     const dayBookings = bookings.filter((b) => b.status === "CONFIRMED" && isoDate(b.startTime) === iso);
     series.push({
       day: fmt.format(date),

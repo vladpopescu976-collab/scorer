@@ -2,14 +2,22 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { expiraRezervarile } from "@/lib/rezervari-expirate";
+import Link from "next/link";
 import { BookingsTable } from "@/components/dashboard/bookings-table";
+
+/** Cât istoric arată lista implicit; restul, doar la cerere (?istoric=tot). */
+const ZILE_ISTORIC = 90;
 
 // Baza Prisma Postgres se suspenda cand e inactiva, iar prima cerere
 // care o trezeste poate dura ~30s. Implicit Vercel taie functia la 10s,
 // ceea ce facea ca autentificarea sa esueze mereu dupa o pauza.
 export const maxDuration = 60;
 
-export default async function BusinessBookingsPage() {
+export default async function BusinessBookingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ istoric?: string }>;
+}) {
   const session = await auth();
   // Layout-ul redirecționează, dar pagina rulează în paralel cu el.
   if (!session?.user) redirect("/autentificare?tip=business");
@@ -18,9 +26,16 @@ export default async function BusinessBookingsPage() {
   // Cererile la care nu s-a raspuns pana la ora lor nu mai pot fi confirmate.
   await expiraRezervarile({ field: { ownerId } });
 
+  // Implicit: ultimele 90 de zile și tot ce urmează. Istoricul întreg crește
+  // în fiecare săptămână și încetinea pagina la fiecare deschidere.
+  const { istoric } = await searchParams;
+  const tot = istoric === "tot";
+  const dela = new Date();
+  dela.setDate(dela.getDate() - ZILE_ISTORIC);
+
   const [bookings, fields] = await Promise.all([
     prisma.booking.findMany({
-      where: { field: { ownerId } },
+      where: { field: { ownerId }, ...(tot ? {} : { endTime: { gt: dela } }) },
       include: {
         customer: { select: { name: true, phone: true } },
         field: { select: { id: true, name: true } },
@@ -34,7 +49,8 @@ export default async function BusinessBookingsPage() {
   ]);
 
   return (
-    <BookingsTable
+    <div className="space-y-4">
+      <BookingsTable
       bookings={bookings.map((b) => ({
         ...b,
         totalPrice: Number(b.totalPrice),
@@ -58,6 +74,13 @@ export default async function BusinessBookingsPage() {
         })),
       }))}
       fields={fields}
-    />
+      />
+      <p className="text-center text-[12.5px] text-muted-foreground">
+        {tot ? "Se vede tot istoricul. " : `Se văd rezervările din ultimele ${ZILE_ISTORIC} de zile și cele viitoare. `}
+        <Link href={tot ? "?" : "?istoric=tot"} className="font-medium text-primary hover:underline">
+          {tot ? `Doar ultimele ${ZILE_ISTORIC} de zile` : "Arată tot istoricul"}
+        </Link>
+      </p>
+    </div>
   );
 }

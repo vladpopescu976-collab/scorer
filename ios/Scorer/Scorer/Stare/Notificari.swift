@@ -75,8 +75,18 @@ final class Notificari {
     /// Leagă telefonul de contul conectat. Fără cont, nu face nimic.
     func trimiteLaServer() async {
         guard let token, Keychain.citeste("scorer.token") != nil else { return }
-        struct Corp: Encodable { let token: String }
-        try? await ApiClient.shared.cereFaraRaspuns("eu/dispozitiv", metoda: "POST", corp: Corp(token: token))
+        struct Corp: Encodable { let token: String; let productie: Bool }
+        // Build-ul din Xcode primește tokenuri de test de la Apple; cel din
+        // TestFlight și App Store, tokenuri de producție. Serverul trimite
+        // notificarea la serverul Apple potrivit.
+        #if DEBUG
+        let productie = false
+        #else
+        let productie = true
+        #endif
+        try? await ApiClient.shared.cereFaraRaspuns(
+            "eu/dispozitiv", metoda: "POST", corp: Corp(token: token, productie: productie)
+        )
     }
 
     /// La deconectare: telefonul nu mai primește notificările contului.
@@ -93,13 +103,17 @@ final class Notificari {
 
     // MARK: - Fără cheia Apple: aplicația își ia singură notificările
 
-    /// Cât timp aplicația e deschisă, verifică des dacă s-a întâmplat ceva.
+    /// Cât timp aplicația e deschisă, verifică o dată pe minut dacă s-a întâmplat
+    /// ceva. Prima verificare e imediată, la fiecare intrare în aplicație, iar o
+    /// notificare push primită cu aplicația deschisă cere și ea o verificare.
+    /// Înainte era la 15 secunde: multe cereri la server și baterie consumată
+    /// degeaba, pentru că evenimentele importante vin oricum prin push.
     func pornesteVerificarea() {
         bucla?.cancel()
         bucla = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.verifica()
-                try? await Task.sleep(for: .seconds(15))
+                try? await Task.sleep(for: .seconds(60))
             }
         }
     }
@@ -174,12 +188,14 @@ final class DelegatAplicatie: NSObject, UIApplicationDelegate, UNUserNotificatio
         print("Notificări indisponibile:", error.localizedDescription)
     }
 
-    /// Notificarea apare și când aplicația e deschisă.
+    /// Notificarea apare și când aplicația e deschisă, iar insigna și lista se
+    /// reîncarcă pe loc, fără să aștepte verificarea de la minut.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        await Notificari.shared.verifica()
+        return [.banner, .list, .sound]
     }
 
     /// Atingerea notificării deschide Rezervările.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -33,7 +34,7 @@ import { BlockSlotDialog } from "@/components/dashboard/block-slot-dialog";
 import { DayHeatPicker } from "@/components/dashboard/day-heat-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { unblockSeries, unblockSlot } from "@/lib/actions/blocked-slots";
-import { clockInAppZone, toDateInput, toTimeInput } from "@/lib/datetime";
+import { aziInRomania, clockInAppZone, dayRangeInAppZone, toDateInput, toTimeInput, ziCaText } from "@/lib/datetime";
 import { sportMeta } from "@/lib/sports";
 import { clientulRezervarii } from "@/lib/client-rezervare";
 import {
@@ -85,9 +86,17 @@ function hourOf(d: Date) {
   const { hour, minute } = clockInAppZone(d);
   return hour + minute / 60;
 }
-function isoDate(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toDateString();
-}
+/**
+ * Două feluri de date, care nu se amestecă:
+ * - zilele calendarului din pagină (selectedDate, zilele săptămânii): `zi(d)`,
+ *   din anul, luna și ziua lor;
+ * - momentele (începutul unei rezervări, ora de acum): `ziMomentului(d)`, ziua
+ *   lor în România.
+ * Înainte, amândouă se citeau în fusul browserului: deschis din alt fus orar,
+ * o rezervare de la 23:00 apărea în ziua următoare.
+ */
+const zi = ziCaText;
+const ziMomentului = toDateInput;
 /**
  * Așază intervalele care se suprapun unul lângă altul, pe benzi. Pe
  * săptămână, cu toate terenurile, o zi poate avea mai multe rezervări la
@@ -180,18 +189,23 @@ export function ScheduleClient({
   fields: toateTerenurile,
   bookings,
   blockedSlots,
+  perioada,
 }: {
   fields: ScheduleField[];
   bookings: Booking[];
   blockedSlots: BlockedSlot[];
+  /** Ce perioadă a încărcat pagina (ISO). Fără ea, pagina a adus tot. */
+  perioada?: { de: string; pana: string };
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   // Filtrul are două trepte: întâi sportul, apoi terenul. Cu douăzeci de
   // terenuri, orarul desena douăzeci de coloane una lângă alta și trebuia
   // împins pe orizontală ca să ajungi la cel căutat.
   const [sportAles, setSportAles] = useState<string>(TOATE);
   const [terenAles, setTerenAles] = useState<string>(TOATE);
 
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [selectedDate, setSelectedDate] = useState(() => aziInRomania());
   const [selected, setSelected] = useState<Selectat | null>(null);
   const [rescheduling, setRescheduling] = useState<Booking | null>(null);
   const [editingSlot, setEditingSlot] = useState<{ slot: BlockedSlot; terenNume: string } | null>(null);
@@ -263,7 +277,7 @@ export function ScheduleClient({
 
   /** Coloanele grilei: terenele (pe zi) sau zilele (pe săptămână). */
   const coloane = useMemo(() => {
-    const azi = isoDate(new Date());
+    const azi = ziMomentului(new Date());
     if (mod === "zi") {
       return fields.map((f, index) => ({
         index,
@@ -286,9 +300,24 @@ export function ScheduleClient({
       sub: String(z.getDate()),
       fieldIds: toate,
       zi: z,
-      azi: isoDate(z) === azi,
+      azi: zi(z) === azi,
     }));
   }, [mod, fields, selectedDate, zileSaptamana]);
+
+  // Pagina aduce doar câteva săptămâni în jurul zilei de reper. Când calendarul
+  // ajunge în afara lor, schimbăm reperul din adresă și pagina aduce zilele noi
+  // (fără reîncărcarea paginii; ce e ales rămâne ales).
+  useEffect(() => {
+    if (!perioada) return;
+    const prima = mod === "zi" ? selectedDate : zileSaptamana[0];
+    const ultima = mod === "zi" ? selectedDate : zileSaptamana[6];
+    const inceput = dayRangeInAppZone(zi(prima))?.start;
+    const sfarsit = dayRangeInAppZone(zi(ultima))?.end;
+    if (!inceput || !sfarsit) return;
+    if (inceput < new Date(perioada.de) || sfarsit > new Date(perioada.pana)) {
+      router.replace(`${pathname}?ref=${zi(prima)}`, { scroll: false });
+    }
+  }, [mod, selectedDate, zileSaptamana, perioada, pathname, router]);
 
   // Grila arată exact programul setat la terene (deschidere–închidere), nu
   // ore fixe: de la cea mai devreme deschidere până la cea mai târzie închidere
@@ -317,11 +346,11 @@ export function ScheduleClient({
   );
 
   const ocupateInVedere = useMemo(() => {
-    const zile = new Set(coloane.map((c) => isoDate(c.zi)));
+    const zile = new Set(coloane.map((c) => zi(c.zi)));
     const terenuri = new Set(coloane.flatMap((c) => c.fieldIds));
     return (
-      rezervariActive.some((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime))) ||
-      blockedSlots.some((s) => terenuri.has(s.fieldId) && zile.has(isoDate(s.startTime)))
+      rezervariActive.some((b) => terenuri.has(b.field.id) && zile.has(ziMomentului(b.startTime))) ||
+      blockedSlots.some((s) => terenuri.has(s.fieldId) && zile.has(ziMomentului(s.startTime)))
     );
   }, [coloane, rezervariActive, blockedSlots]);
 
@@ -338,14 +367,14 @@ export function ScheduleClient({
 
   /** Cifrele perioadei afișate (ziua sau săptămâna), pe terenele afișate. */
   const statistici = useMemo(() => {
-    const zile = new Set(coloane.map((c) => isoDate(c.zi)));
+    const zile = new Set(coloane.map((c) => zi(c.zi)));
     const terenuri = new Set(coloane.flatMap((c) => c.fieldIds));
     const durata = (a: Date, b: Date) => Math.max(0, (b.getTime() - a.getTime()) / 3_600_000);
-    const dinVedere = bookings.filter((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime)));
+    const dinVedere = bookings.filter((b) => terenuri.has(b.field.id) && zile.has(ziMomentului(b.startTime)));
     const active = dinVedere.filter((b) => STATUS_ACTIV.includes(b.status));
     const oreRezervate = active.reduce((t, b) => t + durata(b.startTime, b.endTime), 0);
     const oreBlocate = blockedSlots
-      .filter((x) => terenuri.has(x.fieldId) && zile.has(isoDate(x.startTime)))
+      .filter((x) => terenuri.has(x.fieldId) && zile.has(ziMomentului(x.startTime)))
       .reduce((t, x) => t + durata(x.startTime, x.endTime), 0);
     const capacitate =
       [...terenuri].reduce((t, id) => {
@@ -362,13 +391,13 @@ export function ScheduleClient({
 
   // La deschidere și la schimbarea zilei: grila se derulează singură la ora de
   // acum (dacă e azi în vedere), altfel la prima oră ocupată.
-  const esteAzInVedere = !!acum && coloane.some((c) => isoDate(c.zi) === isoDate(acum));
+  const esteAzInVedere = !!acum && coloane.some((c) => zi(c.zi) === ziMomentului(acum));
   const primaOraOcupata = useMemo(() => {
-    const zile = new Set(coloane.map((c) => isoDate(c.zi)));
+    const zile = new Set(coloane.map((c) => zi(c.zi)));
     const terenuri = new Set(coloane.flatMap((c) => c.fieldIds));
     const ore = [
-      ...rezervariActive.filter((b) => terenuri.has(b.field.id) && zile.has(isoDate(b.startTime))).map((b) => hourOf(b.startTime)),
-      ...blockedSlots.filter((x) => terenuri.has(x.fieldId) && zile.has(isoDate(x.startTime))).map((x) => hourOf(x.startTime)),
+      ...rezervariActive.filter((b) => terenuri.has(b.field.id) && zile.has(ziMomentului(b.startTime))).map((b) => hourOf(b.startTime)),
+      ...blockedSlots.filter((x) => terenuri.has(x.fieldId) && zile.has(ziMomentului(x.startTime))).map((x) => hourOf(x.startTime)),
     ];
     return ore.length ? Math.min(...ore) : null;
   }, [coloane, rezervariActive, blockedSlots]);
@@ -395,7 +424,7 @@ export function ScheduleClient({
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         setSelectedDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + (mod === "zi" ? 1 : 7)));
-      } else if (tasta === "t") setSelectedDate(new Date());
+      } else if (tasta === "t") setSelectedDate(aziInRomania());
       else if (tasta === "z") setMod("zi");
       else if (tasta === "s") setMod("saptamana");
       else if (tasta === "f") setExtins((e) => !e);
@@ -432,7 +461,7 @@ export function ScheduleClient({
     });
   }
 
-  const isToday = isoDate(selectedDate) === isoDate(new Date());
+  const isToday = zi(selectedDate) === ziMomentului(new Date());
   const weekdayFmt = new Intl.DateTimeFormat("ro-RO", { weekday: "long" });
   const longDateFmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric" });
   // Etichetă scurtă pentru butonul din mijloc, ca să nu lățească bara.
@@ -445,7 +474,7 @@ export function ScheduleClient({
       ? `${primaZi.getDate()} – ${ultimaZi.getDate()} ${lunaFmt.format(ultimaZi)}`
       : `${primaZi.getDate()} ${lunaFmt.format(primaZi)} – ${ultimaZi.getDate()} ${lunaFmt.format(ultimaZi)}`;
   const intervalScurt = `${primaZi.getDate()}–${shortDateFmt.format(ultimaZi)}`;
-  const saptamanaCurenta = zileSaptamana.some((z) => isoDate(z) === isoDate(new Date()));
+  const saptamanaCurenta = zileSaptamana.some((z) => zi(z) === ziMomentului(new Date()));
 
   return (
     <div className="space-y-4">
@@ -509,7 +538,7 @@ export function ScheduleClient({
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedDate(new Date());
+                          setSelectedDate(aziInRomania());
                           setPickerOpen(false);
                         }}
                         className="w-full rounded-md px-2 py-1.5 text-[12px] font-medium text-primary hover:bg-primary/10"
@@ -627,7 +656,7 @@ export function ScheduleClient({
               }}
               inapoi={() => muta(-1)}
               inainte={() => muta(1)}
-              azi={() => setSelectedDate(new Date())}
+              azi={() => setSelectedDate(aziInRomania())}
               esteAcum={mod === "zi" ? isToday : saptamanaCurenta}
               blocheaza={() => deschideBlocare(null)}
               restrange={() => setExtins(false)}
@@ -751,9 +780,9 @@ export function ScheduleClient({
                 </div>
 
                 {coloane.map((col) => {
-                  const ziCol = isoDate(col.zi);
-                  const blocariCol = blockedSlots.filter((s) => col.fieldIds.includes(s.fieldId) && isoDate(s.startTime) === ziCol);
-                  const rezervariCol = rezervariActive.filter((b) => col.fieldIds.includes(b.field.id) && isoDate(b.startTime) === ziCol);
+                  const ziCol = zi(col.zi);
+                  const blocariCol = blockedSlots.filter((s) => col.fieldIds.includes(s.fieldId) && ziMomentului(s.startTime) === ziCol);
+                  const rezervariCol = rezervariActive.filter((b) => col.fieldIds.includes(b.field.id) && ziMomentului(b.startTime) === ziCol);
                   const maiMulteTerenuri = col.fieldIds.length > 1;
                   const intervaleCol = [
                     ...blocariCol.map((s) => ({ id: s.id, fieldId: s.fieldId, start: hourOf(s.startTime), end: hourOf(s.endTime) })),
@@ -846,7 +875,7 @@ export function ScheduleClient({
                     })}
 
                     {/* Linia de acum, peste ziua de azi. */}
-                    {acum && isoDate(col.zi) === isoDate(acum) && hourOf(acum) >= oraStart && hourOf(acum) < oraStart + ore.length && (
+                    {acum && zi(col.zi) === ziMomentului(acum) && hourOf(acum) >= oraStart && hourOf(acum) < oraStart + ore.length && (
                       <div
                         className="pointer-events-none absolute inset-x-0 z-[15] flex items-center"
                         style={{ top: (hourOf(acum) - oraStart) * HOUR_HEIGHT }}

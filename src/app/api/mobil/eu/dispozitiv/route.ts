@@ -6,14 +6,16 @@ import { inregistreazaDispozitiv, stergeDispozitiv } from "@/lib/push";
 export const maxDuration = 60;
 
 const schema = z.object({ token: z.string().regex(/^[0-9a-fA-F]{32,200}$/, "Token invalid.") });
+// La înregistrare, aplicația spune și mediul Apple al tokenului (App Store sau Xcode).
+const schemaInregistrare = schema.extend({ productie: z.boolean().optional() });
 
 /** Telefonul își trimite tokenul de notificări după ce utilizatorul le permite. */
 export async function POST(request: Request) {
   try {
     const { eroare: refuz, sesiune } = await cereAutentificare(request);
     if (refuz) return refuz;
-    const { token } = schema.parse(await request.json());
-    await inregistreazaDispozitiv(sesiune.userId, token);
+    const { token, productie } = schemaInregistrare.parse(await request.json());
+    await inregistreazaDispozitiv(sesiune.userId, token, productie);
     return raspuns({ inregistrat: true });
   } catch (error) {
     return eroareNeasteptata("dispozitiv-push", error);

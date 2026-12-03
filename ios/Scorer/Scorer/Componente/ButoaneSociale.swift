@@ -31,10 +31,14 @@ struct ButoaneSociale: View {
                     Task { await pornesteApple() }
                 }
 
-                ButonSigla(eticheta: "Continuă cu Google") {
-                    SiglaGoogle().frame(width: 24, height: 24)
-                } actiune: {
-                    Task { await pornesteGoogle() }
+                // Google apare doar cu `GoogleClientID` completat în Info.plist:
+                // altfel butonul ar spune doar că funcția nu e pornită.
+                if google.estePornit {
+                    ButonSigla(eticheta: "Continuă cu Google") {
+                        SiglaGoogle().frame(width: 24, height: 24)
+                    } actiune: {
+                        Task { await pornesteGoogle() }
+                    }
                 }
             }
             .disabled(seIncarca)

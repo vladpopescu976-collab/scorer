@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { clientulRezervarii } from "@/lib/client-rezervare";
 import { cereBusiness, eroare, eroareNeasteptata, raspuns } from "@/lib/api/raspuns";
+import { filtruPerioada } from "@/lib/api/perioada";
 import { creeazaSerie, stergeSeria, MAX_SAPTAMANI } from "@/lib/blocari-recurente";
 
 export const maxDuration = 60;
@@ -13,7 +14,9 @@ export async function GET(request: Request) {
     if (refuz) return refuz;
 
     const blocari = await prisma.blockedSlot.findMany({
-      where: { field: { ownerId: sesiune.userId } },
+      // Cu ?de=…&pana=…, doar perioada din calendar: o serie săptămânală de un an
+      // înseamnă 52 de blocări, care altfel veneau toate la fiecare deschidere.
+      where: { field: { ownerId: sesiune.userId }, ...filtruPerioada(request) },
       orderBy: { startTime: "asc" },
       include: { field: { select: { id: true, name: true } } },
     });

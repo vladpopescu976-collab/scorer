@@ -160,7 +160,12 @@ struct RezervariBusinessView: View {
 
     private func incarca() async {
         do {
-            rezervari = try await ApiClient.shared.cere("rezervari", ca: [Rezervare].self)
+            // Ultimele 90 de zile și tot ce urmează: istoricul întreg creștea cu
+            // fiecare săptămână și încetinea lista la fiecare deschidere.
+            let de = Calendar.current.date(byAdding: .day, value: -90, to: Date()) ?? Date()
+            rezervari = try await ApiClient.shared.cere(
+                "rezervari", parametri: ["de": ISO8601DateFormatter().string(from: de)], ca: [Rezervare].self
+            )
         } catch {
             eroare = error.localizedDescription
         }

@@ -521,6 +521,10 @@ model DispozitivPush {
   token  String @id
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Mediul Apple al tokenului: adevărat pentru aplicația din App Store sau
+  /// TestFlight, fals pentru cea pornită din Xcode. Un token merge doar la
+  /// serverul Apple al mediului lui.
+  productie Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -21,6 +21,9 @@ struct CalendarView: View {
     @State private var evenimentAles: Eveniment?
     @State private var celulaLibera: CelulaLibera?
     @State private var arataBlocare = false
+    /// Perioada încărcată de pe server. Calendarul cere doar zilele din jurul
+    /// celor afișate, nu tot istoricul; la navigare în afara ei, reîncarcă.
+    @State private var fereastra: (de: Date, pana: Date)?
     /// Telefonul ținut orizontal: rămâne doar calendarul, pe tot ecranul.
     @Environment(\.verticalSizeClass) private var clasaVerticala
     private var peOrizontala: Bool { clasaVerticala == .compact }
@@ -152,6 +155,10 @@ struct CalendarView: View {
         .toolbar(peOrizontala ? .hidden : .automatic, for: .navigationBar)
         .toolbar(peOrizontala ? .hidden : .visible, for: .tabBar)
         .animation(.easeInOut(duration: 0.25), value: peOrizontala)
+        // Navigarea în afara perioadei încărcate cere zilele noi de pe server.
+        .onChange(of: inceputSaptamana) { if !fereastraAcopera { Task { await incarca() } } }
+        .onChange(of: ziAleasa) { if !fereastraAcopera { Task { await incarca() } } }
+        .onChange(of: mod) { if !fereastraAcopera { Task { await incarca() } } }
         .task {
             await incarca()
             #if DEBUG
@@ -1291,14 +1298,38 @@ struct CalendarView: View {
         return calendar.date(from: componente) ?? calendar.startOfDay(for: data)
     }
 
+    /// Zilele de care are nevoie ecranul acum: săptămâna sau ziua aleasă, plus
+    /// cele două săptămâni de la azi din bara de zile, cu o margine în jur.
+    private var fereastraNecesara: (de: Date, pana: Date) {
+        let calendar = Calendar.current
+        let azi = calendar.startOfDay(for: Date())
+        let referinta = mod == .zi ? ziAleasa : inceputSaptamana
+        let de = calendar.date(byAdding: .day, value: -14, to: min(azi, referinta)) ?? referinta
+        let pana = calendar.date(byAdding: .day, value: 42, to: max(azi, referinta)) ?? referinta
+        return (de, pana)
+    }
+
+    /// Adevărat dacă zilele afișate acum au fost deja încărcate.
+    private var fereastraAcopera: Bool {
+        guard let fereastra else { return false }
+        let calendar = Calendar.current
+        let inceput = mod == .zi ? ziAleasa : inceputSaptamana
+        let sfarsit = calendar.date(byAdding: .day, value: mod == .zi ? 1 : 7, to: inceput) ?? inceput
+        return inceput >= fereastra.de && sfarsit <= fereastra.pana
+    }
+
     private func incarca() async {
+        let necesara = fereastraNecesara
+        let iso = ISO8601DateFormatter()
+        let perioada = ["de": iso.string(from: necesara.de), "pana": iso.string(from: necesara.pana)]
         async let t: [Teren]? = try? await ApiClient.shared.cere("business/terenuri", ca: [Teren].self)
-        async let r: [Rezervare]? = try? await ApiClient.shared.cere("rezervari", ca: [Rezervare].self)
-        async let b: [Blocare]? = try? await ApiClient.shared.cere("business/blocari", ca: [Blocare].self)
+        async let r: [Rezervare]? = try? await ApiClient.shared.cere("rezervari", parametri: perioada, ca: [Rezervare].self)
+        async let b: [Blocare]? = try? await ApiClient.shared.cere("business/blocari", parametri: perioada, ca: [Blocare].self)
 
         terenuri = await t ?? []
         rezervari = await r ?? []
         blocari = await b ?? []
+        fereastra = necesara
 
         if let id = terenAles?.id, let actualizat = terenuri.first(where: { $0.id == id }) {
             terenAles = actualizat
