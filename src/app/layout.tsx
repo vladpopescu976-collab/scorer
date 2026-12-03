@@ -4,6 +4,7 @@ import "./globals.css";
 import { Hidratat } from "@/components/hidratat";
 
 import { Providers } from "@/components/providers";
+import { URL_SITE } from "@/lib/site";
 import { Toaster } from "@/components/ui/sonner";
 
 const geistSans = Geist({
@@ -30,7 +31,10 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  // Linkurile relative din metadate (pozele terenurilor) devin adrese complete.
+  metadataBase: new URL(URL_SITE),
   applicationName: "Scorer",
+  openGraph: { siteName: "Scorer", locale: "ro_RO", type: "website" },
   appleWebApp: { capable: true, title: "Scorer", statusBarStyle: "black-translucent" },
   title: "Scorer — Închiriază terenuri sportive",
   description:

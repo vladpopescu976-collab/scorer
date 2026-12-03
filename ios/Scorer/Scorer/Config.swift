@@ -50,6 +50,19 @@ enum Config {
         return url
     }
 
+    /// Adresa publică a site-ului, din Info.plist (`ScorerSiteURL`): linkurile
+    /// trimise prietenilor și panoul web. Înainte era scrisă de mână în trei
+    /// locuri, care ar fi rămas pe adresa veche după mutarea pe domeniul final.
+    static var urlSite: URL {
+        let dinPlist = Bundle.main.object(forInfoDictionaryKey: "ScorerSiteURL") as? String
+        return dinPlist.flatMap(normalizeaza) ?? URL(string: "https://eterenuri.vercel.app")!
+    }
+
+    /// O pagină a site-ului: `Config.urlSite(cale: "dashboard/business")`.
+    static func urlSite(cale: String) -> URL {
+        urlSite.appending(path: cale)
+    }
+
     /// Pozele încărcate în aplicație vin ca „/api/poze/…”, deci au nevoie de gazdă.
     static func urlPoza(_ cale: String) -> URL? {
         if cale.hasPrefix("http") { return URL(string: cale) }

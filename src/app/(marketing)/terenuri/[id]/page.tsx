@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { MapPin, Clock, Pencil, Sparkles, Users } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -22,10 +24,51 @@ import { normalizeazaOras } from "@/lib/orase";
 // ceea ce facea ca autentificarea sa esueze mereu dupa o pauza.
 export const maxDuration = 60;
 
+// O singură citire a terenului pe cerere, comună paginii și metadatelor.
+const terenul = cache((id: string) =>
+  prisma.field.findUnique({ where: { id }, include: { extras: { orderBy: { createdAt: "asc" } } } })
+);
+
+/**
+ * Titlul, descrierea și poza terenului: în rezultatele Google și în
+ * previzualizarea unui link trimis pe WhatsApp sau Facebook. Fără ele, toate
+ * terenurile apăreau cu titlul generic al site-ului și fără poză.
+ */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const field = await terenul(id).catch(() => null);
+  if (!field || !field.isActive) return { title: "Teren negăsit · Scorer" };
+
+  const sport = sportMeta[field.sportType]?.label ?? "Teren";
+  const oras = normalizeazaOras(field.city);
+  const pret = Number(field.pricePerHour);
+  const titlu = `${field.name} · ${sport} în ${oras}`;
+  const descriere =
+    field.description?.trim().replace(/\s+/g, " ").slice(0, 155) ||
+    `Rezervă ${field.name}, ${sport.toLowerCase()} în ${oras}, de la ${pret} RON/oră. Vezi orele libere și rezervă online pe Scorer.`;
+  const poza = field.images[0];
+
+  return {
+    title: `${titlu} · Scorer`,
+    description: descriere,
+    alternates: { canonical: `/terenuri/${field.id}` },
+    openGraph: {
+      type: "website",
+      siteName: "Scorer",
+      locale: "ro_RO",
+      title: titlu,
+      description: descriere,
+      url: `/terenuri/${field.id}`,
+      ...(poza ? { images: [{ url: poza, alt: field.name }] } : {}),
+    },
+    twitter: { card: poza ? "summary_large_image" : "summary", title: titlu, description: descriere },
+  };
+}
+
 export default async function FieldDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [field, session, reviews] = await Promise.all([
-    prisma.field.findUnique({ where: { id }, include: { extras: { orderBy: { createdAt: "asc" } } } }),
+    terenul(id),
     auth(),
     prisma.review.findMany({
       // Recenziile ascunse după raportări nu mai apar public.

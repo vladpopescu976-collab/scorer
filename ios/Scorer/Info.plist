@@ -21,6 +21,10 @@
 	     Înainte de App Store: adresa https de producție. -->
 	<key>ScorerApiURL</key>
 	<string>http://Vlads-MacBook-Pro.local:3000</string>
+	<!-- Adresa publică a site-ului (linkurile trimise prietenilor, panoul web).
+	     Singurul loc de schimbat când ai domeniul final. -->
+	<key>ScorerSiteURL</key>
+	<string>https://eterenuri.vercel.app</string>
 
 	<!-- Doar pentru dezvoltare: iOS blochează implicit HTTP-ul simplu.
 	     Excepțiile de mai jos permit doar serverul local; în producție,

@@ -166,7 +166,7 @@ struct ImpartireView: View {
             mesaj("Rezervarea a fost anulată. Nu mai e nimic de plătit.", culoare: .secondary)
         } else if d.esteOrganizator {
             ShareLink(
-                item: URL(string: d.link) ?? URL(string: "https://eterenuri.vercel.app")!,
+                item: URL(string: d.link) ?? Config.urlSite,
                 subject: Text("Split the bill · Scorer"),
                 message: Text("Hai la meci! \(d.teren.nume), \(d.cand). Partea ta: \(Impartire.lei(d.sumaParte)) RON.")
             ) {

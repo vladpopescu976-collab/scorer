@@ -44,7 +44,7 @@ struct AlteleBusinessView: View {
                         Button { terenNou = true } label: {
                             Tigla(simbol: "plus.square.fill", titlu: "Teren nou", detaliu: "Poze, program și preț")
                         }
-                        Link(destination: URL(string: "https://eterenuri.vercel.app/dashboard/business")!) {
+                        Link(destination: Config.urlSite(cale: "dashboard/business")) {
                             Tigla(simbol: "safari.fill", titlu: "Panoul web", detaliu: "Totul și pe calculator")
                         }
                     }
@@ -198,7 +198,7 @@ struct AlteleBusinessView: View {
     /// O invitație de dat mai departe: alți proprietari sau jucătorii tăi.
     private var cardDistribuie: some View {
         ShareLink(
-            item: URL(string: "https://eterenuri.vercel.app")!,
+            item: Config.urlSite,
             subject: Text("Scorer"),
             message: Text("Rezervă terenul online, pe Scorer.")
         ) {
